@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="architectural-editorial">
-  <title>MindOS v0.7 // 個人雲端同步版</title>
+  <meta name="theme-color" content="#F4EFE6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MindOS">
+  <link rel="manifest" href="manifest.json">
+  <title>MindOS v0.8 // 個人雲端＋日曆任務鬧鐘整合版</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,6 +37,8 @@
       --danger-soft: #F2DFDC;
       --warning: #5E3826;
       --warning-soft: #EFE4D6;
+      --schedule: #3A4D5C;
+      --schedule-soft: #DCE4EA;
 
       --on-surface: var(--ink);
       --on-surface-variant: #4E4A44;
@@ -114,7 +121,7 @@
     }
 
     .app-shell {
-      max-width: 1140px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: var(--space-lg) var(--space-lg) var(--space-2xl);
     }
@@ -206,6 +213,24 @@
       border-left: 3px solid var(--accent);
     }
 
+    /* Active Alarm Ringing Banner */
+    .alarm-ring-banner {
+      display: none;
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      border: 2px solid var(--danger);
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .alarm-ring-banner.is-ringing {
+      display: flex;
+    }
+
     .tab-bar {
       display: flex;
       flex-wrap: wrap;
@@ -248,7 +273,7 @@
 
     .page-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
       gap: var(--space-lg);
       padding: 0;
       max-width: 100%;
@@ -375,6 +400,7 @@
       font-weight: 500;
       letter-spacing: 0.02em;
       cursor: pointer;
+      text-decoration: none;
       transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     }
 
@@ -408,6 +434,30 @@
       border-color: var(--ink);
     }
 
+    .btn-schedule {
+      background-color: var(--schedule-soft);
+      border-color: var(--schedule);
+      color: var(--schedule);
+      font-weight: 600;
+    }
+
+    .btn-schedule:hover:not(:disabled) {
+      background-color: var(--schedule);
+      color: #FFFFFF;
+    }
+
+    .btn-positive {
+      background-color: var(--positive-soft);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 600;
+    }
+
+    .btn-positive:hover:not(:disabled) {
+      background-color: var(--positive);
+      color: #FFFFFF;
+    }
+
     .btn-danger {
       background-color: transparent;
       border-color: var(--sage-strong);
@@ -423,6 +473,12 @@
       min-height: 36px;
       padding: 0.25rem 0.65rem;
       font-size: 0.8125rem;
+    }
+
+    .btn-xs {
+      min-height: 30px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.76rem;
     }
 
     .btn-recording {
@@ -449,6 +505,21 @@
       background-color: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-schedule {
+      background-color: var(--schedule-soft);
+      border-color: var(--schedule);
+      color: var(--schedule);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .tag-positive {
+      background-color: var(--positive-soft);
+      border-color: var(--positive);
+      color: var(--positive);
       font-weight: 600;
     }
 
@@ -579,9 +650,8 @@
 
     .bullet-item {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: var(--space-sm);
+      flex-direction: column;
+      gap: var(--space-xs);
       padding: var(--space-sm) var(--space-md);
       border: var(--hairline-sage);
       background-color: var(--canvas);
@@ -595,6 +665,23 @@
 
     .bullet-item.is-priority { border-left: 3px solid var(--accent); }
     .bullet-item.is-done, .bullet-item.is-dropped { opacity: 0.62; background-color: var(--canvas-subtle); }
+
+    .bullet-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+
+    .bullet-schedule-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      margin-top: 4px;
+      border-top: 1px dashed var(--sage);
+    }
 
     .bullet-sym {
       font-family: var(--font-mono);
@@ -640,20 +727,34 @@
     }
 
     .preview-row {
-      display: grid;
-      grid-template-columns: 82px minmax(0, 1fr) 128px auto auto;
-      gap: var(--space-xs);
-      align-items: center;
-      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: var(--space-sm);
       border: var(--hairline-sage);
       background-color: var(--canvas-subtle);
+    }
+
+    .preview-row-top {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 124px auto auto;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+
+    .preview-row-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.8125rem;
     }
 
     .preview-row .select-field,
     .preview-row .input-field {
       min-height: 36px;
       padding: 0.25rem 0.5rem;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
     }
 
     .principle-card {
@@ -684,7 +785,7 @@
     .modal-card {
       background-color: var(--canvas);
       border: var(--hairline-ink);
-      max-width: 640px;
+      max-width: 660px;
       width: 100%;
       max-height: 90vh;
       overflow-y: auto;
@@ -770,6 +871,16 @@
       word-break: break-all;
     }
 
+    .step-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
     @media (max-width: 860px) {
       .page-grid { grid-template-columns: minmax(0, 1fr); }
       .card-grid-3 { grid-template-columns: minmax(0, 1fr); }
@@ -779,8 +890,9 @@
       .app-shell { padding: var(--space-md) var(--space-sm) var(--space-xl); }
       .panel { padding: var(--space-md); }
       .card-grid-2 { grid-template-columns: minmax(0, 1fr); }
-      .preview-row { grid-template-columns: 78px minmax(0, 1fr); }
+      .preview-row-top { grid-template-columns: 78px minmax(0, 1fr); }
       .tab-btn { padding: var(--space-sm); font-size: 0.85rem; }
+      .bullet-main-row { flex-direction: column; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -797,12 +909,12 @@
     <header class="app-header">
       <div class="header-top">
         <div>
-          <h1 class="headline"><span class="slash-prefix"></span>MindOS v0.7 — <strong>個人雲端同步版</strong></h1>
-          <p class="caption-sage">PRIVATE CLOUD VAULT // 登入個人 Google 雲端隱藏空間 · 跨裝置加密/同步</p>
+          <h1 class="headline"><span class="slash-prefix"></span>MindOS v0.8 — <strong>雲端與排程整合版</strong></h1>
+          <p class="caption-sage">PRIVATE CLOUD + CALENDAR / TASKS / ALARM // 語音時間解析 · Google 日曆 · Google 任務 · 手機一鍵鬧鐘</p>
         </div>
         <div class="header-actions">
           <span id="saveStatus" class="save-status is-locked">LOCKED // 待登入雲端</span>
-          <button type="button" id="cloudAuthBtn" class="btn btn-primary" onclick="handleCloudAuthClick()">登入個人雲端</button>
+          <button type="button" id="cloudAuthBtn" class="btn btn-primary" onclick="handleCloudAuthClick()">登入 Google 雲端</button>
           <button type="button" id="cloudSyncBtn" class="btn btn-sage" onclick="manualCloudSync()" disabled>立即同步</button>
           <button type="button" class="btn" onclick="openBreathModal()">3分鐘重置</button>
           <button type="button" class="btn" onclick="openDeclutterModal()">PM 斷捨離檢核</button>
@@ -812,19 +924,28 @@
       <!-- Cloud Privacy & Account Bar -->
       <div id="cloudStatusBar" class="cloud-bar is-disconnected">
         <div class="stack-sm" style="gap: 2px;">
-          <div id="cloudAccountText" style="font-size: 0.875rem; font-weight: 600;">尚未登入個人雲端（已預載專屬 Client ID，點擊右上方「登入個人雲端」即可直接以 Gmail 登入同步）</div>
+          <div id="cloudAccountText" style="font-size: 0.875rem; font-weight: 600;">尚未登入 Google（已預載專屬 Client ID，登入後同時啟用雲端同步、Google 日曆與 Google 任務直連）</div>
           <div style="font-size: 0.78rem; color: var(--on-surface-variant);">
-            隱私架構：使用 Google Drive <code>appDataFolder</code> 專屬空間，僅你的帳號可存取；若在設定填入「端對端加密密碼」，雲端檔案將以 AES-GCM 密文儲存。
+            隱私架構：使用 Google Drive <code>appDataFolder</code> 專屬空間 + <code>calendar.events</code> + <code>tasks</code> 權限，全部由瀏覽器直連 Google API，不經第三方伺服器。
           </div>
         </div>
         <div class="row-wrap">
-          <button type="button" class="btn btn-sm" onclick="openCloudConfigModal()">加密密碼 / 進階設定</button>
-          <button type="button" id="cloudSignOutBtn" class="btn btn-sm" style="display: none;" onclick="signOutCloud()">登出雲端</button>
+          <button type="button" class="btn btn-sm" onclick="openCloudConfigModal()">加密密碼 / API 設定</button>
+          <button type="button" id="cloudSignOutBtn" class="btn btn-sm" style="display: none;" onclick="signOutCloud()">登出 Google</button>
         </div>
       </div>
 
+      <!-- Active Web Alarm Ringing Banner -->
+      <div id="alarmRingBanner" class="alarm-ring-banner" role="alert">
+        <div>
+          <div style="font-weight: 700; font-size: 1rem;">⏰ MindOS 時間到提醒</div>
+          <div id="alarmRingText" style="font-size: 0.9rem;"></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="stopRingingAlarm()">關閉提醒鈴聲</button>
+      </div>
+
       <nav class="tab-bar" role="tablist" aria-label="主要功能分頁">
-        <button type="button" class="tab-btn" role="tab" id="tab-btn-today" aria-selected="true" aria-controls="panel-today" onclick="switchTab('today')">01 // Today 今日子彈</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-today" aria-selected="true" aria-controls="panel-today" onclick="switchTab('today')">01 // Today 今日子彈與排程</button>
         <button type="button" class="tab-btn" role="tab" id="tab-btn-reflection" aria-selected="false" aria-controls="panel-reflection" onclick="switchTab('reflection')">02 // Reflection 反思拆解</button>
         <button type="button" class="tab-btn" role="tab" id="tab-btn-principles" aria-selected="false" aria-controls="panel-principles" onclick="switchTab('principles')">03 // Principles 原則實驗室</button>
         <button type="button" class="tab-btn" role="tab" id="tab-btn-vault" aria-selected="false" aria-controls="panel-vault" onclick="switchTab('vault')">04 // Vault 雲端與 AI 打包</button>
@@ -881,15 +1002,15 @@
               <section class="panel stack-sm" aria-labelledby="voiceSectionTitle">
                 <div class="row-between">
                   <div>
-                    <h2 id="voiceSectionTitle" class="section-title"><span class="slash-prefix"></span><strong>語音 / 打字</strong>快速轉子彈筆記</h2>
-                    <p class="helper-text" style="margin-bottom: 0;">一口氣講出或輸入所有雜事，系統自動斷句、辨識符號（○ 事件 / • 任務 / — 備忘）與分類。</p>
+                    <h2 id="voiceSectionTitle" class="section-title"><span class="slash-prefix"></span><strong>語音 / 打字</strong>智慧轉子彈與排程</h2>
+                    <p class="helper-text" style="margin-bottom: 0;">說出確切日期與時間（如「明天下午3點半」、「12/15 09:00」、「下週二晚上8點」），系統自動抓取排程並提供一鍵同步日曆、任務與手機鬧鐘。</p>
                   </div>
-                  <button type="button" class="btn btn-sm" onclick="loadVoiceExample()">填入範例口語</button>
+                  <button type="button" class="btn btn-sm" onclick="loadVoiceExample()">填入含時間範例</button>
                 </div>
 
                 <div class="field-group">
-                  <label class="label" for="voiceTextInput">// 口語速記輸入區（支援繁體中文語音辨識 ZH-TW）</label>
-                  <textarea id="voiceTextInput" class="textarea-field" rows="3" placeholder="例如：今天要看桃總榮精神科、做麵包、跑國稅局帶私章、跑農會、買紙箱"></textarea>
+                  <label class="label" for="voiceTextInput">// 口語速記輸入區（支援繁體中文語音辨識 ZH-TW ＋ 日期時間自動解析）</label>
+                  <textarea id="voiceTextInput" class="textarea-field" rows="3" placeholder="例如：今天下午3點半看桃總榮精神科、明天早上9點跑國稅局帶私章、12/15 14:00 交烘焙訂單、買紙箱"></textarea>
                 </div>
 
                 <div class="row-wrap">
@@ -897,7 +1018,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
                     <span id="micBtnLabel">開始語音輸入</span>
                   </button>
-                  <button type="button" class="btn btn-primary" onclick="parseVoiceToPreview()">智慧拆解為子彈筆記</button>
+                  <button type="button" class="btn btn-primary" onclick="parseVoiceToPreview()">智慧拆解（含時間辨識）</button>
                   <button type="button" class="btn" onclick="copyForAiParse()">複製給 AI 拆解</button>
                   <button type="button" class="btn" onclick="toggleAiPasteBox()">貼上 AI 結果批次匯入</button>
                 </div>
@@ -905,8 +1026,8 @@
                 <div id="voiceStatusMsg" class="inline-msg" aria-live="polite"></div>
 
                 <div id="aiPasteBox" class="panel-tinted stack-sm" style="display: none; margin-top: var(--space-xs);">
-                  <label class="label" for="aiPasteInput">// 貼上外部 AI 結構化後的子彈清單（每行一條，支援 ○ / • / — 與 [分類]）</label>
-                  <textarea id="aiPasteInput" class="textarea-field" rows="4" placeholder="○ [健康] 看桃總榮精神科&#10;• [烘焙/工作] 做麵包&#10;• [行政/日常] 跑國稅局&#10;— [行政/日常] 記得帶私章"></textarea>
+                  <label class="label" for="aiPasteInput">// 貼上外部 AI 結構化後的子彈清單（每行一條，支援 ○ / • / —、[分類] 與日期時間）</label>
+                  <textarea id="aiPasteInput" class="textarea-field" rows="4" placeholder="○ [健康] 2026-12-08 15:30 看桃總榮精神科&#10;• [烘焙/工作] 做麵包&#10;• [行政/日常] 明天 09:00 跑國稅局&#10;— [行政/日常] 記得帶私章"></textarea>
                   <div class="row-wrap">
                     <button type="button" class="btn btn-primary btn-sm" onclick="parseAiPasteToPreview()">解析並預覽</button>
                     <button type="button" class="btn btn-sm" onclick="toggleAiPasteBox(false)">收合</button>
@@ -915,7 +1036,7 @@
 
                 <div id="parsePreviewBox" class="stack-sm" style="display: none; margin-top: var(--space-xs); padding-top: var(--space-sm); border-top: var(--hairline-ink);">
                   <div class="row-between">
-                    <span class="label" style="margin: 0;">// 拆解預覽（可微調符號、文字、分類與 ★ 優先後再匯入）</span>
+                    <span class="label" style="margin: 0;">// 拆解預覽（可微調符號、文字、分類、日期時間與 ★ 優先後再匯入）</span>
                     <button type="button" class="btn btn-sm" onclick="clearParsePreview()">清除預覽</button>
                   </div>
                   <div id="parsePreviewList" class="stack-sm"></div>
@@ -932,40 +1053,57 @@
                     <p id="todayDateDisplay" class="helper-text mono-num" style="margin: 0;"></p>
                   </div>
                   <div class="row-wrap">
+                    <button type="button" class="btn btn-schedule btn-sm" onclick="syncAllScheduledToGoogle()">批次同步排程至 Google</button>
                     <button type="button" class="btn btn-sm" onclick="openDeclutterModal()">PM 斷捨離檢核</button>
                   </div>
                 </div>
 
-                <div class="row-end" style="padding: var(--space-sm); background-color: var(--canvas-subtle); border: var(--hairline-sage);">
-                  <div class="field-group" style="width: 108px;">
-                    <label class="label" for="quickType">符號</label>
-                    <select id="quickType" class="select-field" style="min-height: 40px;">
-                      <option value="task">• 任務</option>
-                      <option value="event">○ 事件</option>
-                      <option value="note">— 備忘</option>
-                    </select>
+                <div id="scheduleActionMsg" class="inline-msg" aria-live="polite"></div>
+
+                <!-- Quick Single Add with Optional Date & Time -->
+                <div class="stack-sm" style="padding: var(--space-sm); background-color: var(--canvas-subtle); border: var(--hairline-sage);">
+                  <div class="row-end">
+                    <div class="field-group" style="width: 104px;">
+                      <label class="label" for="quickType">符號</label>
+                      <select id="quickType" class="select-field" style="min-height: 40px;">
+                        <option value="task">• 任務</option>
+                        <option value="event">○ 事件</option>
+                        <option value="note">— 備忘</option>
+                      </select>
+                    </div>
+                    <div class="field-group" style="width: 126px;">
+                      <label class="label" for="quickCategory">分類</label>
+                      <select id="quickCategory" class="select-field" style="min-height: 40px;">
+                        <option value="行政/日常">行政/日常</option>
+                        <option value="健康">健康</option>
+                        <option value="烘焙/工作">烘焙/工作</option>
+                        <option value="關係">關係</option>
+                        <option value="個人時間">個人時間</option>
+                      </select>
+                    </div>
+                    <div class="field-group" style="flex: 1; min-width: 180px;">
+                      <label class="label" for="quickText">單筆快速新增（支援直接輸入「明天 14:00 開會」）</label>
+                      <input id="quickText" class="input-field" style="min-height: 40px;" type="text" placeholder="輸入事項後按 Enter…" onkeydown="if(event.key==='Enter') addSingleBullet()">
+                    </div>
                   </div>
-                  <div class="field-group" style="width: 132px;">
-                    <label class="label" for="quickCategory">分類</label>
-                    <select id="quickCategory" class="select-field" style="min-height: 40px;">
-                      <option value="行政/日常">行政/日常</option>
-                      <option value="健康">健康</option>
-                      <option value="烘焙/工作">烘焙/工作</option>
-                      <option value="關係">關係</option>
-                      <option value="個人時間">個人時間</option>
-                    </select>
+                  <div class="row-end">
+                    <div class="field-group" style="width: 155px;">
+                      <label class="label" for="quickDate">日期（選填）</label>
+                      <input id="quickDate" class="input-field mono-num" style="min-height: 38px; padding: 0.35rem 0.5rem;" type="date">
+                    </div>
+                    <div class="field-group" style="width: 130px;">
+                      <label class="label" for="quickTime">時間（選填）</label>
+                      <input id="quickTime" class="input-field mono-num" style="min-height: 38px; padding: 0.35rem 0.5rem;" type="time">
+                    </div>
+                    <button type="button" class="btn btn-primary" style="min-height: 38px;" onclick="addSingleBullet()">新增項目</button>
                   </div>
-                  <div class="field-group" style="flex: 1; min-width: 180px;">
-                    <label class="label" for="quickText">單筆快速新增</label>
-                    <input id="quickText" class="input-field" style="min-height: 40px;" type="text" placeholder="輸入單筆事項後按 Enter…" onkeydown="if(event.key==='Enter') addSingleBullet()">
-                  </div>
-                  <button type="button" class="btn btn-primary" style="min-height: 40px;" onclick="addSingleBullet()">新增</button>
                 </div>
 
                 <div class="row-between" style="margin-top: var(--space-xs);">
                   <div id="statusFilterGroup" class="chip-group" role="group" aria-label="狀態篩選">
                     <button type="button" class="chip-btn active" data-filter="all" onclick="setBulletFilter('all')">全部</button>
                     <button type="button" class="chip-btn" data-filter="priority" onclick="setBulletFilter('priority')">★ 優先底線</button>
+                    <button type="button" class="chip-btn" data-filter="scheduled" onclick="setBulletFilter('scheduled')">📅 有排程</button>
                     <button type="button" class="chip-btn" data-filter="open" onclick="setBulletFilter('open')">未完成</button>
                   </div>
                   <div id="catFilterGroup" class="chip-group" role="group" aria-label="分類篩選">
@@ -987,7 +1125,17 @@
               </section>
             </div>
 
-            <aside class="stack" aria-label="四維平衡與今日統計">
+            <aside class="stack" aria-label="四維平衡、排程提醒與今日統計">
+              <!-- Active Local Web Alarms Card -->
+              <div class="panel stack-sm">
+                <div class="row-between">
+                  <h2 class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>排程與鬧鐘</strong>看板</h2>
+                  <span id="armedAlarmCountBadge" class="tag tag-schedule mono-num">0 個啟用中</span>
+                </div>
+                <p class="helper-text" style="margin-bottom: 0;">有設定日期時間的項目可一鍵直連 Google 日曆、Google 任務，或啟動手機系統鬧鐘與瀏覽器提醒。</p>
+                <div id="upcomingScheduleList" class="stack-sm"></div>
+              </div>
+
               <div class="panel stack-sm">
                 <h2 class="section-title"><span class="slash-prefix"></span><strong>四維平衡</strong>分布</h2>
                 <p class="helper-text" style="margin-bottom: 0;">觀察今日精力流向是否過度偏斜，作為調整的參考而非績效考核。</p>
@@ -1210,7 +1358,7 @@
           <div class="panel stack-md">
             <div>
               <h2 class="section-title"><span class="slash-prefix"></span><strong>AI 協作指令</strong>打包器</h2>
-              <p class="helper-text">自動帶入今日生理基線、未完成項目、最新反思可控性，並強制加上「低認知負荷、區分可控與不可控、不說教」負面約束。</p>
+              <p class="helper-text">自動帶入今日生理基線、未完成項目（含確切時間）、最新反思可控性，並強制加上「低認知負荷、區分可控與不可控、不說教」負面約束。</p>
             </div>
 
             <div class="field-group">
@@ -1234,7 +1382,7 @@
             </div>
 
             <div class="panel-tinted stack-sm">
-              <div class="label" style="margin: 0;">外部 AI 純網址（沙盒環境禁止自動彈窗，請複製後於瀏覽器分頁開啟）</div>
+              <div class="label" style="margin: 0;">外部 AI 純網址（複製後於瀏覽器分頁開啟）</div>
               <div class="row-between">
                 <span id="geminiUrlText" class="url-box">https://gemini.google.com/app</span>
                 <button type="button" class="btn btn-sm" onclick="copyGeminiUrl()">複製網址</button>
@@ -1251,7 +1399,7 @@
               </div>
 
               <div class="row-wrap">
-                <button type="button" class="btn btn-sage" onclick="openCloudConfigModal()">加密密碼 / 進階設定</button>
+                <button type="button" class="btn btn-sage" onclick="openCloudConfigModal()">加密密碼 / API 設定</button>
                 <button type="button" class="btn btn-primary" onclick="exportBackupJson()">匯出 JSON 備份檔</button>
                 <label class="btn" style="cursor: pointer;">
                   匯入 JSON 檔案
@@ -1280,13 +1428,127 @@
     </main>
   </div>
 
+  <!-- ==================== MODAL: SCHEDULE EDITOR ==================== -->
+  <div id="scheduleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle" onclick="if(event.target===this) closeScheduleModal()">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <div>
+          <h2 id="scheduleModalTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>排程與外部連線</strong>設定</h2>
+          <p id="scheduleModalSubtitle" class="helper-text" style="margin: var(--space-xs) 0 0;"></p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeScheduleModal()">關閉</button>
+      </div>
+
+      <div class="card-grid-2">
+        <div class="field-group">
+          <label class="label" for="schedDateInput">確切日期（YYYY-MM-DD）</label>
+          <input id="schedDateInput" class="input-field mono-num" type="date">
+        </div>
+        <div class="field-group">
+          <label class="label" for="schedTimeInput">確切時間（HH:MM）</label>
+          <input id="schedTimeInput" class="input-field mono-num" type="time">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="label" for="schedDurationInput">Google 日曆預設時長（分鐘）</label>
+        <select id="schedDurationInput" class="select-field">
+          <option value="30">30 分鐘</option>
+          <option value="60" selected>60 分鐘（預設）</option>
+          <option value="90">90 分鐘</option>
+          <option value="120">120 分鐘</option>
+        </select>
+      </div>
+
+      <div class="row-wrap">
+        <button type="button" class="btn btn-primary" onclick="saveScheduleFromModal()">儲存日期與時間</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="clearScheduleFromModal()">清除時間</button>
+      </div>
+
+      <hr class="divider" style="margin: var(--space-xs) 0;">
+
+      <div class="stack-sm">
+        <span class="label">// 儲存後可立即連線至外部程式</span>
+        <div class="row-wrap">
+          <button type="button" class="btn btn-schedule btn-sm" onclick="modalActionSyncCalendar()">📅 寫入 Google 日曆 (API)</button>
+          <button type="button" class="btn btn-sm" onclick="modalActionOpenCalendarWeb()">↗ 開啟日曆網頁新增</button>
+          <button type="button" class="btn btn-positive btn-sm" onclick="modalActionSyncTasks()">✓ 寫入 Google 任務 (API)</button>
+          <button type="button" class="btn btn-sm" onclick="modalActionOpenAlarm()">⏰ 設定手機鬧鐘</button>
+          <button type="button" class="btn btn-sm" onclick="modalActionDownloadIcs()">📆 下載 .ics 含提醒</button>
+        </div>
+        <div id="scheduleModalMsg" class="inline-msg" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MOBILE & WEB ALARM ==================== -->
+  <div id="alarmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="alarmModalTitle" onclick="if(event.target===this) closeAlarmModal()">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <div>
+          <h2 id="alarmModalTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>一鍵設定鬧鐘</strong>（手機系統＋瀏覽器）</h2>
+          <p id="alarmModalSubtitle" class="helper-text" style="margin: var(--space-xs) 0 0;"></p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeAlarmModal()">關閉</button>
+      </div>
+
+      <div class="panel-tinted stack-sm">
+        <div class="row-between">
+          <div>
+            <div style="font-weight: 600;">1. Android 手機原生鬧鐘（一鍵直開系統時鐘）</div>
+            <div class="helper-text" style="margin: 0;">在 Android Chrome 點擊下方按鈕，會直接呼叫系統「時鐘」App 帶入時間與標籤。</div>
+          </div>
+          <a id="androidAlarmLink" href="#" class="btn btn-primary btn-sm" onclick="handleAndroidAlarmClick()">📱 啟動 Android 鬧鐘</a>
+        </div>
+      </div>
+
+      <div class="panel-tinted stack-sm">
+        <div class="row-between">
+          <div>
+            <div style="font-weight: 600;">2. iPhone / iPad（透過 Apple 捷徑一鍵設定原生鬧鐘）</div>
+            <div class="helper-text" style="margin: 0;">iOS Safari 限制網頁直寫時鐘，首次花 30 秒建一個「MindOS設定鬧鐘」捷徑即可一鍵呼叫。</div>
+          </div>
+          <a id="iosShortcutLink" href="#" class="btn btn-schedule btn-sm">🍎 執行 iOS 鬧鐘捷徑</a>
+        </div>
+        <details style="font-size: 0.82rem; color: var(--on-surface-variant);">
+          <summary style="cursor: pointer; font-weight: 600; color: var(--ink);">展開查看 3 步驟建立「MindOS設定鬧鐘」iOS 捷徑</summary>
+          <ol class="step-list" style="margin-top: 6px;">
+            <li>打開 iPhone「捷徑」App → 右上角「+」→ 將捷徑命名為 <code>MindOS設定鬧鐘</code>。</li>
+            <li>加入動作「分割文字」：輸入設為 <code>捷徑輸入</code>，分隔字元選「自訂」並填 <code>|</code>。</li>
+            <li>加入動作「從列表中取得項目」取得第 1 項（時間）與第 2 項（標題），再加入「加入鬧鐘」動作，時間選第 1 項、標籤選第 2 項即可完成。</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="panel-tinted stack-sm">
+        <div class="row-between">
+          <div>
+            <div style="font-weight: 600;">3. 網頁即時鬧鐘提醒（電腦 / 手機瀏覽器通用）</div>
+            <div class="helper-text" style="margin: 0;">時間到達時於此分頁播放柔和鈴聲並跳出系統通知，不需額外設定。</div>
+          </div>
+          <button type="button" id="armLocalAlarmBtn" class="btn btn-positive btn-sm" onclick="toggleLocalAlarmFromModal()">🔔 啟用瀏覽器提醒</button>
+        </div>
+      </div>
+
+      <div class="panel-tinted row-between">
+        <div>
+          <div style="font-weight: 600;">4. 萬用行事曆鬧鐘檔（.ics 含 15 分前＋準時提醒）</div>
+          <div class="helper-text" style="margin: 0;">iOS / Android / macOS / Windows 皆可直接點開匯入並觸發系統提醒。</div>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="downloadAlarmIcsFromModal()">📆 下載 .ics 提醒</button>
+      </div>
+
+      <div id="alarmModalMsg" class="inline-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CLOUD & ENCRYPTION CONFIG ==================== -->
   <div id="cloudConfigModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudConfigTitle" onclick="if(event.target===this) closeCloudConfigModal()">
     <div class="modal-card stack-md">
       <div class="row-between">
         <div>
-          <h2 id="cloudConfigTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>個人雲端</strong>與端對端加密設定</h2>
-          <p class="helper-text" style="margin: var(--space-xs) 0 0;">已預載你的專屬 Google Client ID，無需每次重複貼上。</p>
+          <h2 id="cloudConfigTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>個人雲端、日曆與任務</strong> API 設定</h2>
+          <p class="helper-text" style="margin: var(--space-xs) 0 0;">已預載你的專屬 Google Client ID，登入時會同時請求 Drive、Calendar 與 Tasks 權限。</p>
         </div>
         <button type="button" class="btn btn-sm" onclick="closeCloudConfigModal()">關閉</button>
       </div>
@@ -1294,7 +1556,16 @@
       <div class="field-group">
         <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID（已內建預設值）</label>
         <input id="cfgClientIdInput" class="input-field mono-num" type="text" placeholder="525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com">
-        <span class="helper-text" style="margin: 0;">僅用於向 Google 要求你自己的 <code>drive.appdata</code> 權限，不會送往第三方伺服器。</span>
+        <span class="helper-text" style="margin: 0;">使用權限範圍：<code>drive.appdata</code>、<code>calendar.events</code>、<code>tasks</code>，全部僅存取你個人帳號資料。</span>
+      </div>
+
+      <div class="panel-tinted stack-sm">
+        <div style="font-weight: 600; font-size: 0.875rem;">Google Cloud Console 需啟用的 3 個 API（才能直連日曆與任務）</div>
+        <ol class="step-list">
+          <li>開啟 Google Cloud Console → <strong>API 和服務 → 程式庫</strong>。</li>
+          <li>確認已啟用：<strong>Google Drive API</strong>、<strong>Google Calendar API</strong>、<strong>Google Tasks API</strong>。</li>
+          <li>在「OAuth 同意畫面 → 測試使用者」加入你的 Gmail，即可完整使用直連同步（若未啟用 API，日曆仍可使用免授權網頁快速新增）。</li>
+        </ol>
       </div>
 
       <div class="field-group">
@@ -1369,8 +1640,14 @@
   <script>
     const DEFAULT_CLIENT_ID = `525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com`;
     const DRIVE_FILE_NAME = `mindos-vault.json`;
-    const DRIVE_SCOPE = `https://www.googleapis.com/auth/drive.appdata`;
-    const LOCAL_CACHE_KEY = `mindos_v07_local_cache`;
+    const GOOGLE_SCOPES = [
+      `https://www.googleapis.com/auth/drive.appdata`,
+      `https://www.googleapis.com/auth/calendar.events`,
+      `https://www.googleapis.com/auth/tasks`,
+      `email`
+    ].join(` `);
+    const LOCAL_CACHE_KEY = `mindos_v08_local_cache`;
+    const LEGACY_CACHE_KEY = `mindos_v07_local_cache`;
     const CLIENT_ID_STORAGE_KEY = `mindos_v07_google_client_id`;
 
     const DEFAULT_STATE = {
@@ -1417,6 +1694,13 @@
     let encryptionPassphrase = ``;
     let cloudSyncTimer = null;
 
+    // Schedule & Alarm Modal runtime state
+    let activeScheduleBulletId = null;
+    let activeAlarmBulletId = null;
+    let alarmLoopTimer = null;
+    let ringingChimeTimer = null;
+    let firedAlarmKeys = {};
+
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -1428,6 +1712,17 @@
       merged.baseline = Object.assign({}, base.baseline, saved.baseline || {});
       merged.reflectionDraft = Object.assign({}, base.reflectionDraft, saved.reflectionDraft || {});
       if (!Array.isArray(merged.bullets)) merged.bullets = [];
+      merged.bullets = merged.bullets.map(function(b) {
+        return Object.assign({
+          dueDate: ``,
+          dueTime: ``,
+          durationMin: 60,
+          gcalEventId: ``,
+          gcalHtmlLink: ``,
+          gtaskId: ``,
+          localAlarmArmed: false
+        }, b);
+      });
       if (!Array.isArray(merged.recoveryItems) || merged.recoveryItems.length === 0) {
         merged.recoveryItems = base.recoveryItems;
       }
@@ -1453,12 +1748,646 @@
 
     function readLocalCache() {
       try {
-        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY) || localStorage.getItem(LEGACY_CACHE_KEY);
         if (!raw) return null;
         return JSON.parse(raw);
       } catch (e) {
         return null;
       }
+    }
+
+    /* ==================== DATE & TIME NATURAL LANGUAGE PARSER ==================== */
+    function formatDateYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, `0`);
+      const d = String(dateObj.getDate()).padStart(2, `0`);
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(baseDate, days) {
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function cnNumToInt(str) {
+      if (!str) return NaN;
+      if (/^\d+$/.test(str)) return parseInt(str, 10);
+      const map = { "零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9 };
+      if (str === `十`) return 10;
+      if (str.length === 2 && str[0] === `十`) return 10 + (map[str[1]] || 0);
+      if (str.length === 2 && str[1] === `十`) return (map[str[0]] || 0) * 10;
+      if (str.length === 3 && str[1] === `十`) return (map[str[0]] || 0) * 10 + (map[str[2]] || 0);
+      return map[str] !== undefined ? map[str] : NaN;
+    }
+
+    function extractDateTimeFromText(rawText) {
+      const now = new Date();
+      let text = String(rawText || ``).trim();
+      let dueDate = ``;
+      let dueTime = ``;
+
+      // 1) Explicit YYYY-MM-DD or YYYY/MM/DD
+      const isoDateRe = /\b(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})\b/;
+      const isoMatch = text.match(isoDateRe);
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10);
+        const m = String(parseInt(isoMatch[2], 10)).padStart(2, `0`);
+        const d = String(parseInt(isoMatch[3], 10)).padStart(2, `0`);
+        dueDate = `${y}-${m}-${d}`;
+        text = text.replace(isoMatch[0], ` `);
+      }
+
+      // 2) M月D日 / M月D號 or M/D
+      if (!dueDate) {
+        const mdCnRe = /(\d{1,2})月(\d{1,2})[日號]/;
+        const mdSlashRe = /(?:^|[^\d])(\d{1,2})\/(\d{1,2})(?!\d)/;
+        const m1 = text.match(mdCnRe);
+        const m2 = !m1 ? text.match(mdSlashRe) : null;
+        if (m1 || m2) {
+          const mm = parseInt((m1 ? m1[1] : m2[1]), 10);
+          const dd = parseInt((m1 ? m1[2] : m2[2]), 10);
+          if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+            let year = now.getFullYear();
+            const candidate = new Date(year, mm - 1, dd);
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (candidate < todayStart && (todayStart - candidate) > 1000 * 60 * 60 * 24 * 60) {
+              year += 1;
+            }
+            dueDate = `${year}-${String(mm).padStart(2, `0`)}-${String(dd).padStart(2, `0`)}`;
+            const matchedToken = m1 ? m1[0] : `${m2[1]}/${m2[2]}`;
+            text = text.replace(matchedToken, ` `);
+          }
+        }
+      }
+
+      // 3) Relative Chinese days: 今天 / 明天 / 後天 / 大後天
+      if (!dueDate) {
+        const relMatch = text.match(/(今天|今日|明天|明日|後天|大後天)/);
+        if (relMatch) {
+          const kw = relMatch[1];
+          let offset = 0;
+          if (kw === `明天` || kw === `明日`) offset = 1;
+          else if (kw === `後天`) offset = 2;
+          else if (kw === `大後天`) offset = 3;
+          dueDate = formatDateYMD(addDays(now, offset));
+          text = text.replace(relMatch[0], ` `);
+        }
+      }
+
+      // 4) Weekday: 下週X / 這週X / 週X / 星期X / 禮拜X
+      if (!dueDate) {
+        const wkMatch = text.match(/(下個?|這個?|本)?(?:週|周|星期|禮拜)([一二三四五六日天])/);
+        if (wkMatch) {
+          const prefix = wkMatch[1] || ``;
+          const dayMap = { "日": 0, "天": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6 };
+          const targetDay = dayMap[wkMatch[2]];
+          const currentDay = now.getDay();
+          let diff = targetDay - currentDay;
+          if (prefix.startsWith(`下`)) {
+            diff += 7;
+          } else if (diff < 0) {
+            diff += 7;
+          }
+          dueDate = formatDateYMD(addDays(now, diff));
+          text = text.replace(wkMatch[0], ` `);
+        }
+      }
+
+      // 5) Time: (早上/上午/中午/下午/傍晚/晚上/凌晨)? HH:MM or H點(半|M分)?
+      const periodWord = `(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|半夜)`;
+      const colonTimeRe = new RegExp(`${periodWord}?\\s*(\\d{1,2}):(\\d{2})`);
+      const cnTimeRe = new RegExp(`${periodWord}?\\s*([0-9一二兩三四五六七八九十]{1,3})[點時](?:(半)|([0-9一二兩三四五六七八九十]{1,3})分?)?`);
+
+      const ctMatch = text.match(colonTimeRe);
+      const cnMatch = !ctMatch ? text.match(cnTimeRe) : null;
+
+      if (ctMatch) {
+        const period = ctMatch[1] || ``;
+        let hh = parseInt(ctMatch[2], 10);
+        const mm = parseInt(ctMatch[3], 10);
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+          hh = normalizeHourByPeriod(hh, period);
+          dueTime = `${String(hh).padStart(2, `0`)}:${String(mm).padStart(2, `0`)}`;
+          text = text.replace(ctMatch[0], ` `);
+        }
+      } else if (cnMatch) {
+        const period = cnMatch[1] || ``;
+        let hh = cnNumToInt(cnMatch[2]);
+        let mm = 0;
+        if (cnMatch[3] === `半`) mm = 30;
+        else if (cnMatch[4]) mm = cnNumToInt(cnMatch[4]);
+        if (!isNaN(hh) && hh >= 0 && hh <= 24 && !isNaN(mm) && mm >= 0 && mm <= 59) {
+          hh = normalizeHourByPeriod(hh, period);
+          if (hh === 24) hh = 0;
+          dueTime = `${String(hh).padStart(2, `0`)}:${String(mm).padStart(2, `0`)}`;
+          text = text.replace(cnMatch[0], ` `);
+        }
+      }
+
+      // If exact time was given without date, default to today
+      if (dueTime && !dueDate) {
+        dueDate = formatDateYMD(now);
+      }
+
+      const cleanedText = text
+        .replace(/^(要|去|得|在|於)\s*/, ``)
+        .replace(/\s{2,}/g, ` `)
+        .trim();
+
+      return {
+        dueDate: dueDate,
+        dueTime: dueTime,
+        cleanedText: cleanedText || rawText.trim()
+      };
+    }
+
+    function normalizeHourByPeriod(hh, period) {
+      if (!period) return hh;
+      if (/下午|傍晚|晚上/.test(period)) {
+        if (hh >= 1 && hh <= 11) return hh + 12;
+      } else if (/中午/.test(period)) {
+        if (hh >= 1 && hh <= 5) return hh + 12;
+      } else if (/凌晨|半夜/.test(period)) {
+        if (hh === 12) return 0;
+      }
+      return hh;
+    }
+
+    function formatScheduleBadge(b) {
+      if (!b.dueDate && !b.dueTime) return ``;
+      const parts = [];
+      if (b.dueDate) parts.push(b.dueDate);
+      if (b.dueTime) parts.push(b.dueTime);
+      return parts.join(` `);
+    }
+
+    /* ==================== GOOGLE CALENDAR / TASKS / ICS / ALARM ==================== */
+    function getTaipeiOffsetIso(dateStr, timeStr, addMinutes) {
+      const base = new Date(`${dateStr}T${timeStr || `09:00`}:00+08:00`);
+      if (addMinutes) base.setMinutes(base.getMinutes() + addMinutes);
+      const y = base.getFullYear();
+      const mo = String(base.getMonth() + 1).padStart(2, `0`);
+      const d = String(base.getDate()).padStart(2, `0`);
+      const h = String(base.getHours()).padStart(2, `0`);
+      const mi = String(base.getMinutes()).padStart(2, `0`);
+      const s = String(base.getSeconds()).padStart(2, `0`);
+      return `${y}-${mo}-${d}T${h}:${mi}:${s}+08:00`;
+    }
+
+    function buildGoogleCalendarWebUrl(b) {
+      const dateStr = b.dueDate || formatDateYMD(new Date());
+      const title = encodeURIComponent(`[MindOS] ${b.text}`);
+      const details = encodeURIComponent(`分類：${b.category}\n來源：MindOS 個人思維與行動系統`);
+      let datesParam = ``;
+
+      if (b.dueTime) {
+        const start = new Date(`${dateStr}T${b.dueTime}:00+08:00`);
+        const end = new Date(start.getTime() + (Number(b.durationMin || 60) * 60000));
+        const toGCalUtc = function(dt) {
+          return dt.toISOString().replace(/[-:]/g, ``).replace(/\.\d{3}Z$/, `Z`);
+        };
+        datesParam = `${toGCalUtc(start)}/${toGCalUtc(end)}`;
+      } else {
+        const startDay = dateStr.replace(/-/g, ``);
+        const nextDay = formatDateYMD(addDays(new Date(`${dateStr}T00:00:00`), 1)).replace(/-/g, ``);
+        datesParam = `${startDay}/${nextDay}`;
+      }
+
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${datesParam}&details=${details}&ctz=Asia/Taipei`;
+    }
+
+    function openGoogleCalendarWeb(id) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return;
+      const url = buildGoogleCalendarWebUrl(b);
+      window.open(url, `_blank`, `noopener,noreferrer`);
+      showInlineMsg(`scheduleActionMsg`, `已開啟 Google 日曆新增視窗：${b.text}`, false);
+    }
+
+    async function syncBulletToGoogleCalendar(id, silent) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return false;
+
+      if (!b.dueDate && !b.dueTime) {
+        if (!silent) showInlineMsg(`scheduleActionMsg`, `請先為「${b.text}」設定日期或時間，再同步至 Google 日曆。`, true);
+        return false;
+      }
+
+      if (!driveAccessToken) {
+        if (!silent) {
+          showInlineMsg(`scheduleActionMsg`, `尚未登入 Google API，已改為開啟 Google 日曆網頁快速新增。`, false);
+          openGoogleCalendarWeb(id);
+        }
+        return false;
+      }
+
+      const dateStr = b.dueDate || formatDateYMD(new Date());
+      const durationMin = Number(b.durationMin || 60);
+      let eventPayload = {
+        summary: b.text,
+        description: `分類：${b.category}\n狀態：${b.priority ? `★ 今日底線` : `一般項目`}\n由 MindOS 建立`,
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: `popup`, minutes: 15 },
+            { method: `popup`, minutes: 0 }
+          ]
+        }
+      };
+
+      if (b.dueTime) {
+        eventPayload.start = { dateTime: getTaipeiOffsetIso(dateStr, b.dueTime, 0), timeZone: `Asia/Taipei` };
+        eventPayload.end = { dateTime: getTaipeiOffsetIso(dateStr, b.dueTime, durationMin), timeZone: `Asia/Taipei` };
+      } else {
+        const nextDate = formatDateYMD(addDays(new Date(`${dateStr}T00:00:00`), 1));
+        eventPayload.start = { date: dateStr };
+        eventPayload.end = { date: nextDate };
+      }
+
+      try {
+        const isUpdate = Boolean(b.gcalEventId);
+        const endpoint = isUpdate
+          ? `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(b.gcalEventId)}`
+          : `https://www.googleapis.com/calendar/v3/calendars/primary/events`;
+
+        const res = await fetch(endpoint, {
+          method: isUpdate ? `PUT` : `POST`,
+          headers: {
+            Authorization: `Bearer ` + driveAccessToken,
+            "Content-Type": `application/json`
+          },
+          body: JSON.stringify(eventPayload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(function() { return {}; });
+          const errMsg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        const created = await res.json();
+        b.gcalEventId = created.id || b.gcalEventId;
+        b.gcalHtmlLink = created.htmlLink || ``;
+        persistState();
+        renderBullets();
+        if (!silent) showInlineMsg(`scheduleActionMsg`, `已成功寫入 Google 日曆：${b.text}（${formatScheduleBadge(b)}）`, false);
+        return true;
+      } catch (err) {
+        if (!silent) {
+          showInlineMsg(`scheduleActionMsg`, `Google 日曆 API 寫入失敗（${err.message}）。請確認已在 Google Cloud Console 啟用 Google Calendar API，或改用「↗ 網頁日曆」。`, true);
+        }
+        return false;
+      }
+    }
+
+    async function syncBulletToGoogleTasks(id, silent) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return false;
+
+      if (!driveAccessToken) {
+        if (!silent) showInlineMsg(`scheduleActionMsg`, `請先點擊右上方「登入 Google 雲端」以授權 Google Tasks API。`, true);
+        return false;
+      }
+
+      const dateStr = b.dueDate || formatDateYMD(new Date());
+      const taskPayload = {
+        title: b.dueTime ? `[${b.dueTime}] ${b.text}` : b.text,
+        notes: `分類：${b.category}${b.dueTime ? `\n確切時間：${dateStr} ${b.dueTime}` : ``}\n來源：MindOS`,
+        due: `${dateStr}T00:00:00.000Z`,
+        status: b.state === `done` ? `completed` : `needsAction`
+      };
+
+      try {
+        const isUpdate = Boolean(b.gtaskId);
+        const endpoint = isUpdate
+          ? `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(b.gtaskId)}`
+          : `https://tasks.googleapis.com/tasks/v1/lists/@default/tasks`;
+
+        const res = await fetch(endpoint, {
+          method: isUpdate ? `PATCH` : `POST`,
+          headers: {
+            Authorization: `Bearer ` + driveAccessToken,
+            "Content-Type": `application/json`
+          },
+          body: JSON.stringify(taskPayload)
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(function() { return {}; });
+          const errMsg = errData && errData.error && errData.error.message ? errData.error.message : `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        const created = await res.json();
+        b.gtaskId = created.id || b.gtaskId;
+        persistState();
+        renderBullets();
+        if (!silent) showInlineMsg(`scheduleActionMsg`, `已成功寫入 Google 任務：${b.text}`, false);
+        return true;
+      } catch (err) {
+        if (!silent) {
+          showInlineMsg(`scheduleActionMsg`, `Google 任務 API 寫入失敗（${err.message}）。請確認已在 Google Cloud Console 啟用 Google Tasks API。`, true);
+        }
+        return false;
+      }
+    }
+
+    async function syncAllScheduledToGoogle() {
+      const targets = appState.bullets.filter(function(b) {
+        return b.state === `open` && (b.dueDate || b.dueTime);
+      });
+      if (targets.length === 0) {
+        showInlineMsg(`scheduleActionMsg`, `目前沒有含日期時間的未完成項目可同步。`, true);
+        return;
+      }
+      if (!driveAccessToken) {
+        showInlineMsg(`scheduleActionMsg`, `請先點擊右上方「登入 Google 雲端」，即可批次同步至 Google 日曆與 Google 任務。`, true);
+        return;
+      }
+      showInlineMsg(`scheduleActionMsg`, `正在同步 ${targets.length} 筆排程項目至 Google…`, false);
+      let calOk = 0;
+      let taskOk = 0;
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        if (item.type === `event` || item.dueTime) {
+          if (await syncBulletToGoogleCalendar(item.id, true)) calOk += 1;
+        }
+        if (item.type !== `event`) {
+          if (await syncBulletToGoogleTasks(item.id, true)) taskOk += 1;
+        }
+      }
+      renderBullets();
+      showInlineMsg(`scheduleActionMsg`, `批次同步完成：Google 日曆 ${calOk} 筆、Google 任務 ${taskOk} 筆。`, false);
+    }
+
+    function downloadIcsForBullet(id) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return;
+      const dateStr = b.dueDate || formatDateYMD(new Date());
+      const timeStr = b.dueTime || `09:00`;
+      const start = new Date(`${dateStr}T${timeStr}:00+08:00`);
+      const end = new Date(start.getTime() + Number(b.durationMin || 60) * 60000);
+      const toIcsUtc = function(dt) {
+        return dt.toISOString().replace(/[-:]/g, ``).replace(/\.\d{3}Z$/, `Z`);
+      };
+      const escIcs = function(s) {
+        return String(s || ``).replace(/\\/g, `\\\\`).replace(/\n/g, `\\n`).replace(/,/g, `\\,`).replace(/;/g, `\\;`);
+      };
+
+      const icsLines = [
+        `BEGIN:VCALENDAR`,
+        `VERSION:2.0`,
+        `PRODID:-//MindOS//Personal Action System//ZH`,
+        `CALSCALE:GREGORIAN`,
+        `METHOD:PUBLISH`,
+        `BEGIN:VEVENT`,
+        `UID:mindos-${b.id}@mindos.local`,
+        `DTSTAMP:${toIcsUtc(new Date())}`,
+        `DTSTART:${toIcsUtc(start)}`,
+        `DTEND:${toIcsUtc(end)}`,
+        `SUMMARY:${escIcs(b.text)}`,
+        `DESCRIPTION:${escIcs(`分類：${b.category}（MindOS 匯出）`)}`,
+        `BEGIN:VALARM`,
+        `TRIGGER:-PT15M`,
+        `ACTION:DISPLAY`,
+        `DESCRIPTION:15 分鐘後：${escIcs(b.text)}`,
+        `END:VALARM`,
+        `BEGIN:VALARM`,
+        `TRIGGER:PT0M`,
+        `ACTION:DISPLAY`,
+        `DESCRIPTION:時間到：${escIcs(b.text)}`,
+        `END:VALARM`,
+        `END:VEVENT`,
+        `END:VCALENDAR`
+      ].join(`\r\n`);
+
+      const filename = `mindos-${dateStr}-${timeStr.replace(`:`, ``)}.ics`;
+      const blob = new Blob([icsLines], { type: `text/calendar;charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(`a`);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showInlineMsg(`scheduleActionMsg`, `已下載行事曆提醒檔：${filename}`, false);
+    }
+
+    /* ==================== SCHEDULE MODAL ==================== */
+    function openScheduleModal(id) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return;
+      activeScheduleBulletId = id;
+      const sub = document.getElementById(`scheduleModalSubtitle`);
+      const dEl = document.getElementById(`schedDateInput`);
+      const tEl = document.getElementById(`schedTimeInput`);
+      const durEl = document.getElementById(`schedDurationInput`);
+      if (sub) sub.textContent = `項目：${b.text}`;
+      if (dEl) dEl.value = b.dueDate || formatDateYMD(new Date());
+      if (tEl) tEl.value = b.dueTime || ``;
+      if (durEl) durEl.value = String(b.durationMin || 60);
+      showInlineMsg(`scheduleModalMsg`, ``, false);
+      document.getElementById(`scheduleModal`)?.classList.add(`open`);
+    }
+
+    function closeScheduleModal() {
+      document.getElementById(`scheduleModal`)?.classList.remove(`open`);
+    }
+
+    function saveScheduleFromModal() {
+      const b = appState.bullets.find(function(item) { return item.id === activeScheduleBulletId; });
+      if (!b) return;
+      const dVal = document.getElementById(`schedDateInput`)?.value || ``;
+      const tVal = document.getElementById(`schedTimeInput`)?.value || ``;
+      const durVal = parseInt(document.getElementById(`schedDurationInput`)?.value || `60`, 10);
+      b.dueDate = dVal;
+      b.dueTime = tVal;
+      b.durationMin = isNaN(durVal) ? 60 : durVal;
+      persistState();
+      renderBullets();
+      showInlineMsg(`scheduleModalMsg`, `已更新排程：${formatScheduleBadge(b) || `未設定`}`, false);
+    }
+
+    function clearScheduleFromModal() {
+      const b = appState.bullets.find(function(item) { return item.id === activeScheduleBulletId; });
+      if (!b) return;
+      b.dueDate = ``;
+      b.dueTime = ``;
+      b.localAlarmArmed = false;
+      persistState();
+      renderBullets();
+      closeScheduleModal();
+    }
+
+    async function modalActionSyncCalendar() {
+      saveScheduleFromModal();
+      const ok = await syncBulletToGoogleCalendar(activeScheduleBulletId, false);
+      if (ok) showInlineMsg(`scheduleModalMsg`, `已同步至 Google 日曆！`, false);
+    }
+
+    function modalActionOpenCalendarWeb() {
+      saveScheduleFromModal();
+      openGoogleCalendarWeb(activeScheduleBulletId);
+    }
+
+    async function modalActionSyncTasks() {
+      saveScheduleFromModal();
+      const ok = await syncBulletToGoogleTasks(activeScheduleBulletId, false);
+      if (ok) showInlineMsg(`scheduleModalMsg`, `已同步至 Google 任務！`, false);
+    }
+
+    function modalActionOpenAlarm() {
+      saveScheduleFromModal();
+      closeScheduleModal();
+      openAlarmModal(activeScheduleBulletId);
+    }
+
+    function modalActionDownloadIcs() {
+      saveScheduleFromModal();
+      downloadIcsForBullet(activeScheduleBulletId);
+    }
+
+    /* ==================== MOBILE & BROWSER ALARM ==================== */
+    function buildAndroidAlarmIntentUrl(b) {
+      const parts = (b.dueTime || `09:00`).split(`:`);
+      const hour = parseInt(parts[0], 10);
+      const minute = parseInt(parts[1], 10);
+      const msg = encodeURIComponent(b.text || `MindOS 提醒`);
+      return `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${hour};i.android.intent.extra.alarm.MINUTES=${minute};S.android.intent.extra.alarm.MESSAGE=${msg};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+    }
+
+    function buildIosShortcutAlarmUrl(b) {
+      const timeStr = b.dueTime || `09:00`;
+      const payload = encodeURIComponent(`${timeStr}|${b.text || `MindOS 提醒`}`);
+      return `shortcuts://run-shortcut?name=${encodeURIComponent(`MindOS設定鬧鐘`)}&input=text&text=${payload}`;
+    }
+
+    function openAlarmModal(id) {
+      const b = appState.bullets.find(function(item) { return item.id === id; });
+      if (!b) return;
+      if (!b.dueTime) {
+        openScheduleModal(id);
+        showInlineMsg(`scheduleModalMsg`, `請先選擇確切時間（HH:MM），再設定鬧鐘。`, true);
+        return;
+      }
+      activeAlarmBulletId = id;
+      const sub = document.getElementById(`alarmModalSubtitle`);
+      const androidLink = document.getElementById(`androidAlarmLink`);
+      const iosLink = document.getElementById(`iosShortcutLink`);
+      const localBtn = document.getElementById(`armLocalAlarmBtn`);
+
+      if (sub) sub.textContent = `目標時間：${b.dueDate || formatDateYMD(new Date())} ${b.dueTime} · 事項：${b.text}`;
+      if (androidLink) androidLink.href = buildAndroidAlarmIntentUrl(b);
+      if (iosLink) iosLink.href = buildIosShortcutAlarmUrl(b);
+      if (localBtn) {
+        localBtn.textContent = b.localAlarmArmed ? `🔕 取消瀏覽器提醒（已啟用）` : `🔔 啟用瀏覽器提醒`;
+      }
+      showInlineMsg(`alarmModalMsg`, ``, false);
+      document.getElementById(`alarmModal`)?.classList.add(`open`);
+    }
+
+    function closeAlarmModal() {
+      document.getElementById(`alarmModal`)?.classList.remove(`open`);
+    }
+
+    function handleAndroidAlarmClick() {
+      const isAndroid = /Android/i.test(navigator.userAgent || ``);
+      if (!isAndroid) {
+        showInlineMsg(`alarmModalMsg`, `提示：此按鈕需在 Android 手機 Chrome/Edge 點擊才會喚起系統時鐘；電腦端建議使用下方「瀏覽器提醒」或「.ics」。`, false);
+      }
+    }
+
+    function toggleLocalAlarmFromModal() {
+      const b = appState.bullets.find(function(item) { return item.id === activeAlarmBulletId; });
+      if (!b) return;
+      b.localAlarmArmed = !b.localAlarmArmed;
+      if (b.localAlarmArmed && `Notification` in window && Notification.permission === `default`) {
+        Notification.requestPermission().catch(function() {});
+      }
+      persistState();
+      renderBullets();
+      const localBtn = document.getElementById(`armLocalAlarmBtn`);
+      if (localBtn) {
+        localBtn.textContent = b.localAlarmArmed ? `🔕 取消瀏覽器提醒（已啟用）` : `🔔 啟用瀏覽器提醒`;
+      }
+      showInlineMsg(`alarmModalMsg`, b.localAlarmArmed ? `已啟用瀏覽器即時鬧鐘提醒（${b.dueDate} ${b.dueTime}）。` : `已取消瀏覽器提醒。`, false);
+    }
+
+    function downloadAlarmIcsFromModal() {
+      if (activeAlarmBulletId) downloadIcsForBullet(activeAlarmBulletId);
+    }
+
+    function playGentleAlarmChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach(function(freq, i) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = `sine`;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.25 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.25 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.25);
+          osc.stop(ctx.currentTime + i * 0.25 + 0.5);
+        });
+      } catch (e) {}
+    }
+
+    function triggerRingingAlarm(b) {
+      const banner = document.getElementById(`alarmRingBanner`);
+      const textEl = document.getElementById(`alarmRingText`);
+      if (textEl) textEl.textContent = `${b.dueTime} — ${b.text}（${b.category}）`;
+      if (banner) banner.classList.add(`is-ringing`);
+      playGentleAlarmChime();
+      if (ringingChimeTimer) clearInterval(ringingChimeTimer);
+      ringingChimeTimer = setInterval(playGentleAlarmChime, 4000);
+
+      if (`Notification` in window && Notification.permission === `granted`) {
+        try {
+          new Notification(`⏰ MindOS 鬧鐘提醒`, {
+            body: `${b.dueTime} ${b.text}`,
+            requireInteraction: true
+          });
+        } catch (e) {}
+      }
+    }
+
+    function stopRingingAlarm() {
+      if (ringingChimeTimer) {
+        clearInterval(ringingChimeTimer);
+        ringingChimeTimer = null;
+      }
+      document.getElementById(`alarmRingBanner`)?.classList.remove(`is-ringing`);
+    }
+
+    function startLocalAlarmWatcher() {
+      if (alarmLoopTimer) clearInterval(alarmLoopTimer);
+      alarmLoopTimer = setInterval(function() {
+        const now = new Date();
+        const todayStr = formatDateYMD(now);
+        const nowHM = `${String(now.getHours()).padStart(2, `0`)}:${String(now.getMinutes()).padStart(2, `0`)}`;
+
+        appState.bullets.forEach(function(b) {
+          if (!b.localAlarmArmed || b.state !== `open` || !b.dueTime) return;
+          const targetDate = b.dueDate || todayStr;
+          const fireKey = `${b.id}_${targetDate}_${b.dueTime}`;
+          if (targetDate === todayStr && b.dueTime === nowHM && !firedAlarmKeys[fireKey]) {
+            firedAlarmKeys[fireKey] = true;
+            b.localAlarmArmed = false;
+            persistState();
+            renderBullets();
+            triggerRingingAlarm(b);
+          }
+        });
+      }, 5000);
     }
 
     /* ==================== WEB CRYPTO AES-GCM ENCRYPTION ==================== */
@@ -1518,7 +2447,7 @@
       const parsed = JSON.parse(rawText);
       if (parsed && parsed.__mindos_encrypted__ === true) {
         if (!encryptionPassphrase) {
-          throw new Error(`雲端檔案已加密，請先在「加密密碼 / 進階設定」輸入加密密碼再同步。`);
+          throw new Error(`雲端檔案已加密，請先在「加密密碼 / API 設定」輸入加密密碼再同步。`);
         }
         const fromB64 = function(b64) {
           const bin = atob(b64);
@@ -1556,9 +2485,9 @@
           bar.classList.add(`is-connected`);
         }
         if (accText) {
-          accText.textContent = `已連線個人雲端（${driveUserEmail || `Google Drive appDataFolder`}）· ${encryptionPassphrase ? `AES-GCM 加密啟用` : `明文 JSON`}${lastSyncedAt ? ` · 上次同步 ${lastSyncedAt}` : ``}`;
+          accText.textContent = `已連線 Google（${driveUserEmail || `Drive + Calendar + Tasks`}）· ${encryptionPassphrase ? `AES-GCM 加密啟用` : `明文 JSON`}${lastSyncedAt ? ` · 上次同步 ${lastSyncedAt}` : ``}`;
         }
-        if (authBtn) authBtn.textContent = `重新驗證雲端`;
+        if (authBtn) authBtn.textContent = `重新驗證 Google`;
         if (syncBtn) syncBtn.disabled = false;
         if (signOutBtn) signOutBtn.style.display = `inline-flex`;
         if (badge && !badge.classList.contains(`is-synced`)) {
@@ -1572,9 +2501,9 @@
           bar.classList.add(`is-disconnected`);
         }
         if (accText) {
-          accText.textContent = `尚未登入個人雲端（已內建專屬 Client ID，點擊右上方「登入個人雲端」即可直接以 Gmail 登入同步）`;
+          accText.textContent = `尚未登入 Google（已預載專屬 Client ID，登入後同時啟用雲端同步、Google 日曆與 Google 任務直連）`;
         }
-        if (authBtn) authBtn.textContent = `登入個人雲端`;
+        if (authBtn) authBtn.textContent = `登入 Google 雲端`;
         if (syncBtn) syncBtn.disabled = true;
         if (signOutBtn) signOutBtn.style.display = `none`;
         if (badge) {
@@ -1588,9 +2517,7 @@
     function openCloudConfigModal() {
       const cidInput = document.getElementById(`cfgClientIdInput`);
       const passInput = document.getElementById(`cfgPassphraseInput`);
-      if (cidInput) {
-        cidInput.value = getActiveClientId();
-      }
+      if (cidInput) cidInput.value = getActiveClientId();
       if (passInput) passInput.value = encryptionPassphrase || ``;
       showInlineMsg(`cloudConfigMsg`, ``, false);
       document.getElementById(`cloudConfigModal`)?.classList.add(`open`);
@@ -1639,10 +2566,10 @@
       if (!tokenClient) {
         tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: clientId,
-          scope: `${DRIVE_SCOPE} email`,
+          scope: GOOGLE_SCOPES,
           callback: async function(tokenResponse) {
             if (!tokenResponse || !tokenResponse.access_token) {
-              alert(`未取得 Google 雲端授權，請再試一次。`);
+              alert(`未取得 Google 授權，請再試一次。`);
               return;
             }
             driveAccessToken = tokenResponse.access_token;
@@ -1653,7 +2580,7 @@
         });
       }
 
-      tokenClient.requestAccessToken({ prompt: driveAccessToken ? `` : `select_account` });
+      tokenClient.requestAccessToken({ prompt: driveAccessToken ? `` : `consent select_account` });
     }
 
     async function fetchGoogleUserEmail() {
@@ -1924,12 +2851,12 @@
       }).join(``);
     }
 
-    /* ==================== VOICE & PARSER ==================== */
+    /* ==================== VOICE & PARSER (WITH DATE/TIME) ==================== */
     function loadVoiceExample() {
       const input = document.getElementById(`voiceTextInput`);
       if (!input) return;
-      input.value = `今天要看桃總榮精神科、做麵包、跑國稅局帶私章、跑農會、買紙箱`;
-      showInlineMsg(`voiceStatusMsg`, `已填入範例口語，請點擊「智慧拆解為子彈筆記」試看分類結果。`, false);
+      input.value = `今天下午3點半看桃總榮精神科、明天早上9點跑國稅局帶私章、12/15 14:00 交烘焙訂單、買紙箱`;
+      showInlineMsg(`voiceStatusMsg`, `已填入含時間範例，請點擊「智慧拆解（含時間辨識）」查看自動抓取的日期與時間。`, false);
     }
 
     function toggleSpeechRecognition() {
@@ -1954,7 +2881,7 @@
         speechRec.onstart = function() {
           isListening = true;
           updateMicBtnUI();
-          showInlineMsg(`voiceStatusMsg`, `正在聆聽（zh-TW）… 請直接口語說出待辦事項`, false);
+          showInlineMsg(`voiceStatusMsg`, `正在聆聽（zh-TW）… 可直接說出日期時間，例如「明天下午三點半看診」`, false);
         };
         speechRec.onresult = function(event) {
           let interim = ``;
@@ -1974,7 +2901,7 @@
         speechRec.onend = function() {
           isListening = false;
           updateMicBtnUI();
-          showInlineMsg(`voiceStatusMsg`, `語音輸入已停止，可按「智慧拆解為子彈筆記」。`, false);
+          showInlineMsg(`voiceStatusMsg`, `語音輸入已停止，可按「智慧拆解（含時間辨識）」。`, false);
         };
         speechRec.start();
       } catch (err) {
@@ -2002,9 +2929,10 @@
       return `行政/日常`;
     }
 
-    function detectSymbolType(text) {
+    function detectSymbolType(text, hasExactTime) {
       if (/^(○|o\s|o|●)/.test(text) || /看診|精神科|門診|醫院|診所|預約|開會|會議|聚餐|約會|上課|面談|掛號|回診/.test(text)) return `event`;
       if (/^(—|-)/.test(text) || /記得|備忘|提醒|注意|帶私章|要帶|勿忘|發現|領悟|心得/.test(text)) return `note`;
+      if (hasExactTime) return `event`;
       return `task`;
     }
 
@@ -2031,25 +2959,54 @@
 
       const results = [];
       rawClauses.forEach(function(clause, idx) {
-        const cleaned = cleanLeadText(clause);
+        const dtInfo = extractDateTimeFromText(clause);
+        const cleaned = cleanLeadText(dtInfo.cleanedText);
         if (!cleaned) return;
+        const hasExactTime = Boolean(dtInfo.dueTime);
+
         const bringMatch = cleaned.match(/^(.+?)(?:記得|要)?(帶.+)$/);
         if (bringMatch && bringMatch[1].trim().length >= 2 && bringMatch[2].trim().length >= 2) {
           const mainPart = bringMatch[1].trim();
           const memoPart = bringMatch[2].trim();
           const cat = detectCategory(mainPart);
-          results.push({ id: Date.now() + idx * 10, type: detectSymbolType(mainPart), category: cat, text: mainPart, priority: detectSymbolType(mainPart) === `event` });
-          results.push({ id: Date.now() + idx * 10 + 1, type: `note`, category: cat, text: `${mainPart}備忘：${memoPart}`, priority: false });
+          const type = detectSymbolType(mainPart, hasExactTime);
+          results.push({
+            id: Date.now() + idx * 10,
+            type: type,
+            category: cat,
+            text: mainPart,
+            dueDate: dtInfo.dueDate,
+            dueTime: dtInfo.dueTime,
+            priority: type === `event` || hasExactTime
+          });
+          results.push({
+            id: Date.now() + idx * 10 + 1,
+            type: `note`,
+            category: cat,
+            text: `${mainPart}備忘：${memoPart}`,
+            dueDate: dtInfo.dueDate,
+            dueTime: ``,
+            priority: false
+          });
         } else {
-          const type = detectSymbolType(cleaned);
+          const type = detectSymbolType(cleaned, hasExactTime);
           const cat = detectCategory(cleaned);
-          results.push({ id: Date.now() + idx * 10, type: type, category: cat, text: cleaned, priority: type === `event` });
+          results.push({
+            id: Date.now() + idx * 10,
+            type: type,
+            category: cat,
+            text: cleaned,
+            dueDate: dtInfo.dueDate,
+            dueTime: dtInfo.dueTime,
+            priority: type === `event` || hasExactTime
+          });
         }
       });
 
       parsedPreviewItems = results;
       renderParsePreview();
-      showInlineMsg(`voiceStatusMsg`, `已拆解出 ${results.length} 筆子彈項目，確認後即可匯入。`, false);
+      const timedCount = results.filter(function(r) { return r.dueDate || r.dueTime; }).length;
+      showInlineMsg(`voiceStatusMsg`, `已拆解出 ${results.length} 筆子彈項目（其中 ${timedCount} 筆含確切日期/時間），確認後即可匯入。`, false);
     }
 
     function parseAiPasteToPreview() {
@@ -2082,9 +3039,19 @@
           if (validCats.indexOf(maybeCat) !== -1) category = maybeCat;
           text = catMatch[2].trim();
         }
+        const dtInfo = extractDateTimeFromText(text);
+        text = dtInfo.cleanedText;
         if (!category) category = detectCategory(text);
         if (text) {
-          results.push({ id: Date.now() + idx * 10, type: type, category: category, text: text, priority: priority || type === `event` });
+          results.push({
+            id: Date.now() + idx * 10,
+            type: type,
+            category: category,
+            text: text,
+            dueDate: dtInfo.dueDate,
+            dueTime: dtInfo.dueTime,
+            priority: priority || type === `event` || Boolean(dtInfo.dueTime)
+          });
         }
       });
 
@@ -2111,15 +3078,22 @@
         }).join(``);
         return `
           <div class="preview-row">
-            <select class="select-field" aria-label="預覽項目符號" onchange="updatePreviewField(${idx}, 'type', this.value)">
-              <option value="task" ${item.type === `task` ? `selected` : ``}>• 任務</option>
-              <option value="event" ${item.type === `event` ? `selected` : ``}>○ 事件</option>
-              <option value="note" ${item.type === `note` ? `selected` : ``}>— 備忘</option>
-            </select>
-            <input class="input-field" type="text" aria-label="預覽項目文字" value="${escapeHtml(item.text)}" oninput="updatePreviewField(${idx}, 'text', this.value)">
-            <select class="select-field" aria-label="預覽項目分類" onchange="updatePreviewField(${idx}, 'category', this.value)">${catOptions}</select>
-            <button type="button" class="star-btn ${item.priority ? `is-starred` : ``}" aria-label="切換優先底線" onclick="togglePreviewStar(${idx})">${item.priority ? `★` : `☆`}</button>
-            <button type="button" class="btn btn-sm" aria-label="移除預覽項目" onclick="removePreviewItem(${idx})">移除</button>
+            <div class="preview-row-top">
+              <select class="select-field" aria-label="預覽項目符號" onchange="updatePreviewField(${idx}, 'type', this.value)">
+                <option value="task" ${item.type === `task` ? `selected` : ``}>• 任務</option>
+                <option value="event" ${item.type === `event` ? `selected` : ``}>○ 事件</option>
+                <option value="note" ${item.type === `note` ? `selected` : ``}>— 備忘</option>
+              </select>
+              <input class="input-field" type="text" aria-label="預覽項目文字" value="${escapeHtml(item.text)}" oninput="updatePreviewField(${idx}, 'text', this.value)">
+              <select class="select-field" aria-label="預覽項目分類" onchange="updatePreviewField(${idx}, 'category', this.value)">${catOptions}</select>
+              <button type="button" class="star-btn ${item.priority ? `is-starred` : ``}" aria-label="切換優先底線" onclick="togglePreviewStar(${idx})">${item.priority ? `★` : `☆`}</button>
+              <button type="button" class="btn btn-sm" aria-label="移除預覽項目" onclick="removePreviewItem(${idx})">移除</button>
+            </div>
+            <div class="preview-row-bottom">
+              <span style="color: var(--on-surface-variant); font-weight: 600;">排程時間：</span>
+              <input class="input-field mono-num" style="width: 148px;" type="date" aria-label="預覽日期" value="${escapeHtml(item.dueDate || ``)}" onchange="updatePreviewField(${idx}, 'dueDate', this.value)">
+              <input class="input-field mono-num" style="width: 118px;" type="time" aria-label="預覽時間" value="${escapeHtml(item.dueTime || ``)}" onchange="updatePreviewField(${idx}, 'dueTime', this.value)">
+            </div>
           </div>
         `;
       }).join(``);
@@ -2152,6 +3126,13 @@
           type: item.type,
           category: item.category,
           text: item.text.trim(),
+          dueDate: item.dueDate || ``,
+          dueTime: item.dueTime || ``,
+          durationMin: 60,
+          gcalEventId: ``,
+          gcalHtmlLink: ``,
+          gtaskId: ``,
+          localAlarmArmed: false,
           priority: Boolean(item.priority),
           state: `open`,
           createdAt: new Date().toISOString()
@@ -2163,7 +3144,7 @@
       renderParsePreview();
       persistState();
       renderBullets();
-      showInlineMsg(`voiceStatusMsg`, `已匯入 ${valid.length} 筆至今日子彈清單。`, false);
+      showInlineMsg(`voiceStatusMsg`, `已匯入 ${valid.length} 筆至今日子彈清單（含時間項目可直接點選日曆、任務或鬧鐘）。`, false);
     }
 
     function toggleAiPasteBox(forceOpen) {
@@ -2178,8 +3159,9 @@
       const text = input ? input.value.trim() : ``;
       const prompt = [
         `請將以下口語或雜亂待辦事項，拆解為簡潔的繁體中文子彈筆記，每行一條，不要說教或額外評論。`,
+        `若原文有確切日期或時間，請以 YYYY-MM-DD HH:MM 保留在分類後方。`,
         `請嚴格使用以下格式輸出（只輸出清單行）：`,
-        `符號 [分類] 事項內容`,
+        `符號 [分類] YYYY-MM-DD HH:MM 事項內容（若無時間則省略日期時間）`,
         `符號僅限：○（看診/預約/行程事件）、•（一般任務）、—（提醒/攜帶物品備忘）`,
         `分類僅限：健康、烘焙/工作、行政/日常、關係、個人時間`,
         ``,
@@ -2204,19 +3186,34 @@
       const input = document.getElementById(`quickText`);
       const typeEl = document.getElementById(`quickType`);
       const catEl = document.getElementById(`quickCategory`);
-      const text = input ? input.value.trim() : ``;
-      if (!text) return;
+      const dateEl = document.getElementById(`quickDate`);
+      const timeEl = document.getElementById(`quickTime`);
+      const rawText = input ? input.value.trim() : ``;
+      if (!rawText) return;
+
+      const parsed = extractDateTimeFromText(rawText);
+      const dueDate = (dateEl && dateEl.value) ? dateEl.value : parsed.dueDate;
+      const dueTime = (timeEl && timeEl.value) ? timeEl.value : parsed.dueTime;
 
       appState.bullets.unshift({
         id: Date.now(),
         type: typeEl ? typeEl.value : `task`,
         category: catEl ? catEl.value : `行政/日常`,
-        text: text,
-        priority: false,
+        text: parsed.cleanedText,
+        dueDate: dueDate,
+        dueTime: dueTime,
+        durationMin: 60,
+        gcalEventId: ``,
+        gcalHtmlLink: ``,
+        gtaskId: ``,
+        localAlarmArmed: false,
+        priority: Boolean(dueTime),
         state: `open`,
         createdAt: new Date().toISOString()
       });
       if (input) input.value = ``;
+      if (dateEl) dateEl.value = ``;
+      if (timeEl) timeEl.value = ``;
       persistState();
       renderBullets();
     }
@@ -2290,6 +3287,7 @@
 
       let filtered = appState.bullets.slice();
       if (appState.bulletFilter === `priority`) filtered = filtered.filter(function(b) { return b.priority; });
+      else if (appState.bulletFilter === `scheduled`) filtered = filtered.filter(function(b) { return Boolean(b.dueDate || b.dueTime); });
       else if (appState.bulletFilter === `open`) filtered = filtered.filter(function(b) { return b.state === `open`; });
       if (appState.categoryFilter !== `all`) filtered = filtered.filter(function(b) { return b.category === appState.categoryFilter; });
 
@@ -2318,8 +3316,8 @@
         container.innerHTML = `
           <div class="empty-state">
             <div style="font-weight: 600; margin-bottom: var(--space-xs);">// 今日子彈清單目前為空</div>
-            <p class="helper-text" style="margin: 0 auto var(--space-md);">可用上方麥克風語音速記、打字拆解，或單筆快速新增第一件事情。</p>
-            <button type="button" class="btn btn-sage btn-sm" onclick="loadVoiceExample()">填入範例口語並試用</button>
+            <p class="helper-text" style="margin: 0 auto var(--space-md);">可用上方麥克風語音速記、打字拆解含時間事項，或單筆快速新增。</p>
+            <button type="button" class="btn btn-sage btn-sm" onclick="loadVoiceExample()">填入含時間範例並試用</button>
           </div>
         `;
       } else if (filtered.length === 0) {
@@ -2339,34 +3337,94 @@
             b.state === `dropped` ? `is-dropped` : ``
           ].filter(Boolean).join(` `);
 
+          const schedLabel = formatScheduleBadge(b);
+          const hasSchedule = Boolean(schedLabel);
+
           let stateBadge = ``;
           if (b.state === `migrated`) stateBadge = `<span class="tag tag-slate">已轉移明天 &gt;</span>`;
           else if (b.state === `dropped`) stateBadge = `<span class="tag tag-muted">已捨棄</span>`;
           else if (b.state === `done`) stateBadge = `<span class="tag">已完成</span>`;
 
+          const schedTags = [
+            hasSchedule ? `<span class="tag tag-schedule">📅 ${escapeHtml(schedLabel)}</span>` : ``,
+            b.gcalEventId ? `<span class="tag tag-positive">✓ 已入日曆</span>` : ``,
+            b.gtaskId ? `<span class="tag tag-positive">✓ 已入任務</span>` : ``,
+            b.localAlarmArmed ? `<span class="tag tag-warn">🔔 瀏覽器鬧鐘待命中</span>` : ``
+          ].filter(Boolean).join(``);
+
+          const integrationBar = hasSchedule ? `
+            <div class="bullet-schedule-bar">
+              <button type="button" class="btn btn-schedule btn-xs" onclick="syncBulletToGoogleCalendar(${b.id}, false)">${b.gcalEventId ? `↻ 更新日曆` : `📅 Google 日曆`}</button>
+              <button type="button" class="btn btn-xs" onclick="openGoogleCalendarWeb(${b.id})" title="免登入直接開啟 Google 日曆新增">↗ 網頁日曆</button>
+              <button type="button" class="btn btn-positive btn-xs" onclick="syncBulletToGoogleTasks(${b.id}, false)">${b.gtaskId ? `↻ 更新任務` : `✓ Google 任務`}</button>
+              <button type="button" class="btn btn-xs" onclick="openAlarmModal(${b.id})">⏰ 設鬧鐘</button>
+              <button type="button" class="btn btn-xs" onclick="downloadIcsForBullet(${b.id})">📆 .ics</button>
+              <button type="button" class="btn btn-xs" onclick="openScheduleModal(${b.id})">改時間</button>
+            </div>
+          ` : ``;
+
           return `
             <div class="${rowClass}">
-              <div class="row-wrap" style="flex: 1; align-items: flex-start; min-width: 0;">
-                <button type="button" class="bullet-sym" aria-label="切換完成狀態" onclick="toggleBulletDone(${b.id})">${escapeHtml(symbolForBullet(b))}</button>
-                <div style="flex: 1; min-width: 0;">
-                  <div class="bullet-text ${isStruck ? `struck` : ``}">${escapeHtml(b.text)}</div>
-                  <div class="row-wrap" style="margin-top: 4px; gap: 4px;">
-                    <span class="tag">${escapeHtml(b.category)}</span>
-                    ${stateBadge}
+              <div class="bullet-main-row">
+                <div class="row-wrap" style="flex: 1; align-items: flex-start; min-width: 0;">
+                  <button type="button" class="bullet-sym" aria-label="切換完成狀態" onclick="toggleBulletDone(${b.id})">${escapeHtml(symbolForBullet(b))}</button>
+                  <div style="flex: 1; min-width: 0;">
+                    <div class="bullet-text ${isStruck ? `struck` : ``}">${escapeHtml(b.text)}</div>
+                    <div class="row-wrap" style="margin-top: 4px; gap: 4px;">
+                      <span class="tag">${escapeHtml(b.category)}</span>
+                      ${stateBadge}
+                      ${schedTags}
+                    </div>
                   </div>
                 </div>
+                <div class="row-wrap" style="gap: 4px; flex-shrink: 0;">
+                  <button type="button" class="star-btn ${b.priority ? `is-starred` : ``}" aria-label="標記為 ★ 優先底線" onclick="toggleBulletPriority(${b.id})">${b.priority ? `★` : `☆`}</button>
+                  ${!hasSchedule ? `<button type="button" class="btn btn-xs" onclick="openScheduleModal(${b.id})" title="設定日期與時間">⏱ 排程</button>` : ``}
+                  <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'migrated')" title="轉移至明天">&gt; 明天</button>
+                  <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'dropped')" title="確認不重要並捨棄">✕ 捨棄</button>
+                  <button type="button" class="btn btn-danger btn-sm" aria-label="刪除此項" onclick="deleteBullet(${b.id})">刪</button>
+                </div>
               </div>
-              <div class="row-wrap" style="gap: 4px; flex-shrink: 0;">
-                <button type="button" class="star-btn ${b.priority ? `is-starred` : ``}" aria-label="標記為 ★ 優先底線" onclick="toggleBulletPriority(${b.id})">${b.priority ? `★` : `☆`}</button>
-                <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'migrated')" title="轉移至明天">&gt; 明天</button>
-                <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'dropped')" title="確認不重要並捨棄">✕ 捨棄</button>
-                <button type="button" class="btn btn-danger btn-sm" aria-label="刪除此項" onclick="deleteBullet(${b.id})">刪</button>
-              </div>
+              ${integrationBar}
             </div>
           `;
         }).join(``);
       }
+      renderUpcomingScheduleSidebar();
       renderBalanceAndStats();
+    }
+
+    function renderUpcomingScheduleSidebar() {
+      const box = document.getElementById(`upcomingScheduleList`);
+      const badge = document.getElementById(`armedAlarmCountBadge`);
+      const scheduled = appState.bullets
+        .filter(function(b) { return b.state === `open` && (b.dueDate || b.dueTime); })
+        .sort(function(a, b) {
+          const ka = `${a.dueDate || `9999-99-99`} ${a.dueTime || `99:99`}`;
+          const kb = `${b.dueDate || `9999-99-99`} ${b.dueTime || `99:99`}`;
+          return ka.localeCompare(kb);
+        });
+
+      const armedCount = scheduled.filter(function(b) { return b.localAlarmArmed; }).length;
+      if (badge) badge.textContent = `${armedCount} 個瀏覽器鬧鐘`;
+      if (!box) return;
+
+      if (scheduled.length === 0) {
+        box.innerHTML = `<div class="panel-tinted" style="font-size: 0.82rem; color: var(--on-surface-variant);">尚未設定確切時間的排程項目。說出「今天下午3點…」或點選項目旁的「⏱ 排程」即可加入。</div>`;
+        return;
+      }
+
+      box.innerHTML = scheduled.slice(0, 6).map(function(b) {
+        return `
+          <div class="panel-tinted row-between" style="padding: var(--space-xs) var(--space-sm); border-left: 3px solid var(--schedule);">
+            <div style="min-width: 0; flex: 1;">
+              <div class="mono-num" style="font-size: 0.78rem; color: var(--schedule); font-weight: 600;">${escapeHtml(formatScheduleBadge(b))}${b.localAlarmArmed ? ` · 🔔` : ``}</div>
+              <div style="font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(b.text)}</div>
+            </div>
+            <button type="button" class="btn btn-xs" onclick="openAlarmModal(${b.id})">⏰ 鬧鐘</button>
+          </div>
+        `;
+      }).join(``);
     }
 
     function renderBalanceAndStats() {
@@ -2438,13 +3496,18 @@
       box.innerHTML = openItems.map(function(b) {
         return `
           <div class="bullet-item">
-            <div style="flex: 1; min-width: 0;">
-              <div>${b.priority ? `<strong>★ </strong>` : ``}${escapeHtml(b.text)}</div>
-              <div class="row-wrap" style="margin-top: 4px;"><span class="tag">${escapeHtml(b.category)}</span></div>
-            </div>
-            <div class="row-wrap" style="flex-shrink: 0;">
-              <button type="button" class="btn btn-sm" onclick="declutterAction(${b.id}, 'migrated')">&gt; 轉移明天</button>
-              <button type="button" class="btn btn-sage btn-sm" onclick="declutterAction(${b.id}, 'dropped')">✕ 不重要並捨棄</button>
+            <div class="bullet-main-row">
+              <div style="flex: 1; min-width: 0;">
+                <div>${b.priority ? `<strong>★ </strong>` : ``}${escapeHtml(b.text)}</div>
+                <div class="row-wrap" style="margin-top: 4px;">
+                  <span class="tag">${escapeHtml(b.category)}</span>
+                  ${formatScheduleBadge(b) ? `<span class="tag tag-schedule">📅 ${escapeHtml(formatScheduleBadge(b))}</span>` : ``}
+                </div>
+              </div>
+              <div class="row-wrap" style="flex-shrink: 0;">
+                <button type="button" class="btn btn-sm" onclick="declutterAction(${b.id}, 'migrated')">&gt; 轉移明天</button>
+                <button type="button" class="btn btn-sage btn-sm" onclick="declutterAction(${b.id}, 'dropped')">✕ 不重要並捨棄</button>
+              </div>
             </div>
           </div>
         `;
@@ -2823,7 +3886,10 @@
       const activePrinciples = appState.principles.slice(0, 6);
 
       const openLines = openBullets.length
-        ? openBullets.map(function(b) { return `- [${symbolForBullet(b)}]${b.priority ? ` ★` : ``} (${b.category}) ${b.text}`; }).join(`\n`)
+        ? openBullets.map(function(b) {
+            const sched = formatScheduleBadge(b);
+            return `- [${symbolForBullet(b)}]${b.priority ? ` ★` : ``} (${b.category})${sched ? ` [${sched}]` : ``} ${b.text}`;
+          }).join(`\n`)
         : `（目前無未完成項目）`;
       const doneLines = doneBullets.length
         ? doneBullets.map(function(b) { return `- [✕] (${b.category}) ${b.text}`; }).join(`\n`)
@@ -2899,7 +3965,7 @@
     function exportBackupJson() {
       const payload = JSON.stringify(appState, null, 2);
       const todayStr = new Date().toISOString().slice(0, 10);
-      const filename = `mindos-v07-backup-${todayStr}.json`;
+      const filename = `mindos-v08-backup-${todayStr}.json`;
 
       if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
         window.notebookAppApi.triggerFileDownload({ content: payload, contentType: `text/plain`, encoding: `UTF-8`, filename: filename });
@@ -2982,10 +4048,12 @@
       const doneCount = appState.bullets.filter(function(b) { return b.state === `done`; }).length;
       const droppedCount = appState.bullets.filter(function(b) { return b.state === `dropped`; }).length;
       const migratedCount = appState.bullets.filter(function(b) { return b.state === `migrated`; }).length;
+      const scheduledCount = appState.bullets.filter(function(b) { return Boolean(b.dueDate || b.dueTime); }).length;
       box.innerHTML = `
-        <div>雲端狀態：<strong>${driveAccessToken ? `已連線（${escapeHtml(driveUserEmail || `Google Drive`)}）` : `未登入雲端（僅本機）`}</strong></div>
+        <div>雲端狀態：<strong>${driveAccessToken ? `已連線（${escapeHtml(driveUserEmail || `Google Drive + Calendar + Tasks`)}）` : `未登入雲端（僅本機）`}</strong></div>
         <div>端對端加密：<strong>${encryptionPassphrase ? `已啟用（AES-GCM 256-bit）` : `未設定密碼`}</strong></div>
         <div>今日子彈紀錄：共 <strong class="mono-num">${appState.bullets.length}</strong> 筆（未完成 ${openCount} · 完成 ${doneCount} · 轉移 ${migratedCount} · 捨棄 ${droppedCount}）</div>
+        <div>含確切排程項目：<strong class="mono-num">${scheduledCount}</strong> 筆</div>
         <div>累積反思紀錄：<strong class="mono-num">${appState.reflections.length}</strong> 筆</div>
         <div>原則實驗庫：<strong class="mono-num">${appState.principles.length}</strong> 條</div>
       `;
@@ -3007,7 +4075,7 @@
       renderVaultSummary();
     }
 
-    /* ==================== INIT ==================== */
+    /* ==================== INIT & PWA ==================== */
     async function initApp() {
       const now = new Date();
       const weekdays = [`日`, `一`, `二`, `三`, `四`, `五`, `六`];
@@ -3032,6 +4100,11 @@
       }
 
       renderAllViews();
+      startLocalAlarmWatcher();
+
+      if (`serviceWorker` in navigator && (location.protocol === `https:` || location.hostname === `localhost`)) {
+        navigator.serviceWorker.register(`./sw.js`).catch(function() {});
+      }
 
       if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
         window.notebookAppApi.notifyAppReady();
