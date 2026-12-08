@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#F4EFE6</color>
+    <color name="colorPrimaryDark">#EAE3D5</color>
+    <color name="colorAccent">#5E3826</color>
+    <color name="mindosCanvas">#F4EFE6</color>
+    <color name="mindosInk">#181715</color>
+</resources>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#F4EFE6"/>
+  <rect x="32" y="32" width="448" height="448" fill="none" stroke="#181715" stroke-width="14"/>
+  <line x1="32" y1="156" x2="480" y2="156" stroke="#BCC2B7" stroke-width="8"/>
+  <text x="72" y="122" font-family="monospace" font-size="68" font-weight="700" fill="#5E3826">//</text>
+  <text x="164" y="122" font-family="sans-serif" font-size="62" font-weight="600" fill="#181715">MindOS</text>
+  <rect x="76" y="210" width="52" height="52" fill="#181715"/>
+  <line x1="156" y1="236" x2="432" y2="236" stroke="#181715" stroke-width="14"/>
+  <rect x="76" y="302" width="52" height="52" fill="none" stroke="#5E3826" stroke-width="12"/>
+  <line x1="156" y1="328" x2="392" y2="328" stroke="#5E3826" stroke-width="14"/>
+  <rect x="76" y="394" width="52" height="52" fill="#2E4A36"/>
+  <line x1="156" y1="420" x2="352" y2="420" stroke="#2E4A36" stroke-width="14"/>
+</svg>

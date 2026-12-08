@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+
+# Android / Gradle build outputs & signing secrets
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.jks
+*.keystore
+keystore.properties

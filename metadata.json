@@ -1,0 +1,5 @@
+{
+  "name": "MindOS",
+  "description": "個人雲端＋AI 路線與排程整合版：低認知負荷子彈筆記、語音時間辨識、低電量保護、3 分鐘重置、PM 斷捨離、PDCA 原則實驗室，支援 Google Drive/Calendar/Tasks 與 Android 原生鬧鐘。",
+  "requestFramePermissions": ["microphone"]
+}

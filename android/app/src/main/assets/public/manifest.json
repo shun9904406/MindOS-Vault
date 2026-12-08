@@ -1,0 +1,19 @@
+{
+  "name": "MindOS // 個人雲端＋AI 路線與排程整合版",
+  "short_name": "MindOS",
+  "description": "建築極簡個人行動與低認知負荷排程系統：子彈筆記、AI 路線與體力規劃、Google 雲端／日曆／任務同步與系統鬧鐘。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F4EFE6",
+  "theme_color": "#F4EFE6",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -2,18 +2,24 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="architectural-editorial">
   <meta name="theme-color" content="#F4EFE6">
+  <meta name="description" content="個人雲端＋AI 路線與排程整合版：低認知負荷子彈筆記、語音時間辨識、低電量保護、3 分鐘重置、PM 斷捨離、PDCA 原則實驗室，支援 Google Drive/Calendar/Tasks 與 Android 原生鬧鐘。">
+  <meta property="og:title" content="MindOS // 個人雲端＋AI 路線與排程整合版">
+  <meta property="og:description" content="高對比建築極簡個人行動與低認知負荷排程系統，支援 AI 路線與體力規劃、Google 雲端同步與 Android 原生鬧鐘。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="MindOS">
-  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.json">
   <title>MindOS v0.9 // 個人雲端＋AI 路線與排程整合版</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Capacitor Native Bridge (Android Safe Area / Haptics / Alarm / Notifications / OAuth) -->
+  <script type="module" src="/src/native-bridge.ts"></script>
   <!-- Google Identity Services (OAuth 2.0 Token Client) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -107,6 +113,18 @@
       border-radius: var(--radius-none);
     }
 
+    button, a.btn, .chip-btn, .tab-btn, .bullet-sym, .star-btn, .switch-btn {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:active:not(:disabled),
+    .chip-btn:active,
+    .bullet-sym:active,
+    .star-btn:active {
+      transform: translateY(1px);
+    }
+
     :focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
@@ -123,7 +141,11 @@
     .app-shell {
       max-width: 1160px;
       margin: 0 auto;
-      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+      padding:
+        max(var(--space-lg), env(safe-area-inset-top))
+        max(var(--space-lg), env(safe-area-inset-right))
+        max(var(--space-2xl), calc(env(safe-area-inset-bottom) + var(--space-lg)))
+        max(var(--space-lg), env(safe-area-inset-left));
     }
 
     .app-header {
@@ -941,14 +963,59 @@
       color: var(--ink);
     }
 
+    .mindos-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+      transform: translateX(-50%) translateY(16px);
+      z-index: 120;
+      max-width: min(560px, calc(100vw - 2rem));
+      padding: 0.65rem 1rem;
+      background-color: var(--ink);
+      color: var(--canvas);
+      border: var(--hairline-ink);
+      border-left: 4px solid var(--accent);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    }
+
+    .mindos-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .mindos-toast.is-error {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger);
+      border-left-color: var(--danger);
+    }
+
     @media (max-width: 860px) {
       .page-grid { grid-template-columns: minmax(0, 1fr); }
       .card-grid-3 { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 640px) {
-      .app-shell { padding: var(--space-md) var(--space-sm) var(--space-xl); }
+      .app-shell {
+        padding:
+          max(var(--space-md), env(safe-area-inset-top))
+          max(var(--space-sm), env(safe-area-inset-right))
+          max(var(--space-xl), calc(env(safe-area-inset-bottom) + var(--space-md)))
+          max(var(--space-sm), env(safe-area-inset-left));
+      }
       .panel { padding: var(--space-md); }
+      .modal-backdrop {
+        padding:
+          max(var(--space-sm), env(safe-area-inset-top))
+          max(var(--space-sm), env(safe-area-inset-right))
+          max(var(--space-sm), env(safe-area-inset-bottom))
+          max(var(--space-sm), env(safe-area-inset-left));
+      }
       .card-grid-2 { grid-template-columns: minmax(0, 1fr); }
       .preview-row-top { grid-template-columns: 78px minmax(0, 1fr); }
       .tab-btn { padding: var(--space-sm); font-size: 0.85rem; }
@@ -1167,7 +1234,7 @@
                   </div>
                   <div id="copilotRouteList" class="stack-sm"></div>
                   <div class="row-wrap" style="margin-top: var(--space-xs);">
-                    <a id="openGoogleMapsRouteBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-schedule">🗺️ 開啟 Google 地圖完整多點路線</a>
+                    <a id="openGoogleMapsRouteBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-schedule" onclick="return handleExternalLinkClick(event, this.href)">🗺️ 開啟 Google 地圖完整多點路線</a>
                     <button type="button" class="btn btn-primary" onclick="importCopilotPlanToBullets()">📥 匯入今日子彈清單（含時間與優先）</button>
                   </div>
                 </div>
@@ -1623,9 +1690,9 @@
         <div class="row-between">
           <div>
             <div style="font-weight: 600;">1. Android 手機原生鬧鐘（一鍵直開系統時鐘）</div>
-            <div class="helper-text" style="margin: 0;">在 Android Chrome 點擊下方按鈕，會直接呼叫系統「時鐘」App 帶入時間與標籤。</div>
+            <div class="helper-text" style="margin: 0;">在 Android App 或手機 Chrome 點擊下方按鈕，會透過系統 <code>SET_ALARM</code> 直接喚起「時鐘」帶入時間與標籤。</div>
           </div>
-          <a id="androidAlarmLink" href="#" class="btn btn-primary btn-sm" onclick="handleAndroidAlarmClick()">📱 啟動 Android 鬧鐘</a>
+          <a id="androidAlarmLink" href="#" class="btn btn-primary btn-sm" onclick="return handleAndroidAlarmClick(event)">📱 啟動 Android 鬧鐘</a>
         </div>
       </div>
 
@@ -1650,19 +1717,19 @@
       <div class="panel-tinted stack-sm">
         <div class="row-between">
           <div>
-            <div style="font-weight: 600;">3. 網頁即時鬧鐘提醒（電腦 / 手機瀏覽器通用）</div>
-            <div class="helper-text" style="margin: 0;">時間到達時於此分頁播放柔和鈴聲並跳出系統通知，不需額外設定。</div>
+            <div style="font-weight: 600;">3. 手機原生本地通知 / 網頁即時鬧鐘提醒</div>
+            <div class="helper-text" style="margin: 0;">Android App 端會排定系統本地通知（前 15 分＋準時，背景亦會響鈴）；網頁端於分頁播放柔和鈴聲與通知。</div>
           </div>
-          <button type="button" id="armLocalAlarmBtn" class="btn btn-positive btn-sm" onclick="toggleLocalAlarmFromModal()">🔔 啟用瀏覽器提醒</button>
+          <button type="button" id="armLocalAlarmBtn" class="btn btn-positive btn-sm" onclick="toggleLocalAlarmFromModal()">🔔 啟用提醒</button>
         </div>
       </div>
 
       <div class="panel-tinted row-between">
         <div>
           <div style="font-weight: 600;">4. 萬用行事曆鬧鐘檔（.ics 含 15 分前＋準時提醒）</div>
-          <div class="helper-text" style="margin: 0;">iOS / Android / macOS / Windows 皆可直接點開匯入並觸發系統提醒。</div>
+          <div class="helper-text" style="margin: 0;">Android App 端將直接喚起系統行事曆匯入；網頁端下載 .ics 檔跨裝置通用。</div>
         </div>
-        <button type="button" class="btn btn-sm" onclick="downloadAlarmIcsFromModal()">📆 下載 .ics 提醒</button>
+        <button type="button" class="btn btn-sm" onclick="downloadAlarmIcsFromModal()">📆 開啟 / 下載 .ics</button>
       </div>
 
       <div id="alarmModalMsg" class="inline-msg" aria-live="polite"></div>
@@ -1681,9 +1748,15 @@
       </div>
 
       <div class="field-group">
-        <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID（已內建預設值）</label>
+        <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID（瀏覽器版使用，已內建預設值）</label>
         <input id="cfgClientIdInput" class="input-field mono-num" type="text" placeholder="525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com">
         <span class="helper-text" style="margin: 0;">使用權限範圍：<code>drive.appdata</code>、<code>calendar.events</code>、<code>tasks</code>，全部僅存取你個人帳號資料。</span>
+      </div>
+
+      <div class="field-group">
+        <label class="label" for="cfgAndroidClientIdInput">Google OAuth Android Client ID（Android App Chrome Custom Tabs 登入專用，選填）</label>
+        <input id="cfgAndroidClientIdInput" class="input-field mono-num" type="text" placeholder="填入 Google Cloud Console 建立的「Android」OAuth 用戶端 ID（...apps.googleusercontent.com）">
+        <span class="helper-text" style="margin: 0;">Android App 套件 ID：<code>com.shun9904406.mindos</code>｜重導向 URI：<code>com.shun9904406.mindos:/oauth2redirect</code>（透過外部 Chrome Custom Tabs ＋ PKCE 驗證，避免 WebView 403 阻擋）。</span>
       </div>
 
       <div class="panel-tinted stack-sm">
@@ -1691,7 +1764,7 @@
         <ol class="step-list">
           <li>開啟 Google Cloud Console → <strong>API 和服務 → 程式庫</strong>。</li>
           <li>確認已啟用：<strong>Google Drive API</strong>、<strong>Google Calendar API</strong>、<strong>Google Tasks API</strong>。</li>
-          <li>在「OAuth 同意畫面 → 測試使用者」加入你的 Gmail，即可完整使用直連同步（若未啟用 API，日曆仍可使用免授權網頁快速新增）。</li>
+          <li>在「OAuth 同意畫面 → 測試使用者」加入你的 Gmail；若於 Android App 登入，另新增「Android」類型 OAuth 用戶端 ID（套件名稱 <code>com.shun9904406.mindos</code> 與本機簽章 SHA-1）並貼至上方欄位。</li>
         </ol>
       </div>
 
@@ -1763,7 +1836,8 @@
     </div>
   </div>
 
-  <api-shim></api-shim>
+  <div id="mindosToast" class="mindos-toast" role="status" aria-live="polite"></div>
+
   <script>
     const DEFAULT_CLIENT_ID = `525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com`;
     const DRIVE_FILE_NAME = `mindos-vault.json`;
@@ -1776,6 +1850,46 @@
     const LOCAL_CACHE_KEY = `mindos_v08_local_cache`;
     const LEGACY_CACHE_KEY = `mindos_v07_local_cache`;
     const CLIENT_ID_STORAGE_KEY = `mindos_v07_google_client_id`;
+    const ANDROID_CLIENT_ID_STORAGE_KEY = `mindos_android_google_client_id`;
+    const OAUTH_PKCE_VERIFIER_KEY = `mindos_oauth_pkce_verifier`;
+    const OAUTH_PKCE_STATE_KEY = `mindos_oauth_pkce_state`;
+    let toastTimerId = null;
+
+    function showToast(message, isError) {
+      const el = document.getElementById(`mindosToast`);
+      if (!el || !message) return;
+      el.textContent = message;
+      el.classList.toggle(`is-error`, Boolean(isError));
+      el.classList.add(`is-visible`);
+      if (toastTimerId) clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(function() {
+        el.classList.remove(`is-visible`);
+      }, isError ? 4600 : 2800);
+    }
+
+    function triggerHaptic(kind) {
+      if (window.MindOsBridge && typeof window.MindOsBridge.haptic === `function`) {
+        window.MindOsBridge.haptic(kind || `tap`);
+      }
+    }
+
+    function handleExternalLinkClick(event, url) {
+      if (!url || url === `#`) return false;
+      if (window.MindOsBridge && window.MindOsBridge.isNativeAndroid) {
+        if (event) event.preventDefault();
+        window.MindOsBridge.openExternalUrl(url);
+        return false;
+      }
+      return true;
+    }
+
+    function getActiveAndroidClientId() {
+      try {
+        const val = localStorage.getItem(ANDROID_CLIENT_ID_STORAGE_KEY);
+        if (val && val.trim()) return val.trim();
+      } catch (e) {}
+      return ``;
+    }
 
     const DEFAULT_STATE = {
       updatedAt: ``,
@@ -2089,7 +2203,17 @@
       const b = appState.bullets.find(function(item) { return item.id === id; });
       if (!b) return;
       const url = buildGoogleCalendarWebUrl(b);
-      window.open(url, `_blank`, `noopener,noreferrer`);
+      if (window.MindOsBridge && typeof window.MindOsBridge.openExternalUrl === `function`) {
+        window.MindOsBridge.openExternalUrl(url);
+      } else {
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.target = `_blank`;
+        a.rel = `noopener noreferrer`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
       showInlineMsg(`scheduleActionMsg`, `已開啟 Google 日曆新增視窗：${b.text}`, false);
     }
 
@@ -2291,6 +2415,13 @@
       ].join(`\r\n`);
 
       const filename = `mindos-${dateStr}-${timeStr.replace(`:`, ``)}.ics`;
+      if (window.MindOsBridge && window.MindOsBridge.isNativeAndroid) {
+        window.MindOsBridge.openIcsFile({ filename: filename, content: icsLines }).then(function(res) {
+          showInlineMsg(`scheduleActionMsg`, res.message || `已開啟系統行事曆匯入：${filename}`, !res.ok);
+          showInlineMsg(`alarmModalMsg`, res.message || `已開啟系統行事曆匯入：${filename}`, !res.ok);
+        });
+        return;
+      }
       const blob = new Blob([icsLines], { type: `text/calendar;charset=utf-8` });
       const url = URL.createObjectURL(blob);
       const a = document.createElement(`a`);
@@ -2301,6 +2432,7 @@
       a.remove();
       URL.revokeObjectURL(url);
       showInlineMsg(`scheduleActionMsg`, `已下載行事曆提醒檔：${filename}`, false);
+      showInlineMsg(`alarmModalMsg`, `已下載行事曆提醒檔：${filename}`, false);
     }
 
     /* ==================== SCHEDULE MODAL ==================== */
@@ -2410,7 +2542,10 @@
       if (androidLink) androidLink.href = buildAndroidAlarmIntentUrl(b);
       if (iosLink) iosLink.href = buildIosShortcutAlarmUrl(b);
       if (localBtn) {
-        localBtn.textContent = b.localAlarmArmed ? `🔕 取消瀏覽器提醒（已啟用）` : `🔔 啟用瀏覽器提醒`;
+        const isNativeAndroid = Boolean(window.MindOsBridge && window.MindOsBridge.isNativeAndroid);
+        localBtn.textContent = b.localAlarmArmed
+          ? (isNativeAndroid ? `🔕 取消手機本地通知（已排定）` : `🔕 取消瀏覽器提醒（已啟用）`)
+          : (isNativeAndroid ? `🔔 排定手機本地通知` : `🔔 啟用瀏覽器提醒`);
       }
       showInlineMsg(`alarmModalMsg`, ``, false);
       document.getElementById(`alarmModal`)?.classList.add(`open`);
@@ -2420,27 +2555,75 @@
       document.getElementById(`alarmModal`)?.classList.remove(`open`);
     }
 
-    function handleAndroidAlarmClick() {
+    function handleAndroidAlarmClick(event) {
+      const b = appState.bullets.find(function(item) { return item.id === activeAlarmBulletId; });
+      if (window.MindOsBridge && window.MindOsBridge.isNativeAndroid && b) {
+        if (event) event.preventDefault();
+        const parts = (b.dueTime || `09:00`).split(`:`);
+        const hour = parseInt(parts[0], 10);
+        const minute = parseInt(parts[1], 10);
+        window.MindOsBridge.setAndroidSystemAlarm({
+          hour: isNaN(hour) ? 9 : hour,
+          minute: isNaN(minute) ? 0 : minute,
+          message: b.text || `MindOS 提醒`
+        }).then(function(res) {
+          showInlineMsg(`alarmModalMsg`, res.message, !res.ok);
+        });
+        return false;
+      }
+
       const isAndroid = /Android/i.test(navigator.userAgent || ``);
       if (!isAndroid) {
-        showInlineMsg(`alarmModalMsg`, `提示：此按鈕需在 Android 手機 Chrome/Edge 點擊才會喚起系統時鐘；電腦端建議使用下方「瀏覽器提醒」或「.ics」。`, false);
+        if (event) event.preventDefault();
+        showInlineMsg(`alarmModalMsg`, `提示：此按鈕需在 Android 手機 App 或 Chrome/Edge 點擊才會喚起系統時鐘；電腦端建議使用下方「提醒」或「.ics」。`, false);
+        return false;
       }
+      return true;
     }
 
-    function toggleLocalAlarmFromModal() {
+    async function toggleLocalAlarmFromModal() {
       const b = appState.bullets.find(function(item) { return item.id === activeAlarmBulletId; });
       if (!b) return;
-      b.localAlarmArmed = !b.localAlarmArmed;
-      if (b.localAlarmArmed && `Notification` in window && Notification.permission === `default`) {
-        Notification.requestPermission().catch(function() {});
+      const nextArmed = !b.localAlarmArmed;
+      const targetDate = b.dueDate || formatDateYMD(new Date());
+      const isNativeAndroid = Boolean(window.MindOsBridge && window.MindOsBridge.isNativeAndroid);
+
+      if (isNativeAndroid) {
+        if (nextArmed) {
+          const res = await window.MindOsBridge.scheduleLocalReminder({
+            id: b.id,
+            title: b.text,
+            body: `分類：${b.category}（MindOS 提醒）`,
+            dateStr: targetDate,
+            timeStr: b.dueTime || `09:00`
+          });
+          b.localAlarmArmed = true;
+          persistState();
+          renderBullets();
+          showInlineMsg(`alarmModalMsg`, res.message, !res.ok);
+        } else {
+          await window.MindOsBridge.cancelLocalReminder(b.id);
+          b.localAlarmArmed = false;
+          persistState();
+          renderBullets();
+          showInlineMsg(`alarmModalMsg`, `已取消 Android 手機本地通知提醒。`, false);
+        }
+      } else {
+        b.localAlarmArmed = nextArmed;
+        if (b.localAlarmArmed && `Notification` in window && Notification.permission === `default`) {
+          Notification.requestPermission().catch(function() {});
+        }
+        persistState();
+        renderBullets();
+        showInlineMsg(`alarmModalMsg`, b.localAlarmArmed ? `已啟用瀏覽器即時鬧鐘提醒（${targetDate} ${b.dueTime}）。` : `已取消瀏覽器提醒。`, false);
       }
-      persistState();
-      renderBullets();
+
       const localBtn = document.getElementById(`armLocalAlarmBtn`);
       if (localBtn) {
-        localBtn.textContent = b.localAlarmArmed ? `🔕 取消瀏覽器提醒（已啟用）` : `🔔 啟用瀏覽器提醒`;
+        localBtn.textContent = b.localAlarmArmed
+          ? (isNativeAndroid ? `🔕 取消手機本地通知（已排定）` : `🔕 取消瀏覽器提醒（已啟用）`)
+          : (isNativeAndroid ? `🔔 排定手機本地通知` : `🔔 啟用瀏覽器提醒`);
       }
-      showInlineMsg(`alarmModalMsg`, b.localAlarmArmed ? `已啟用瀏覽器即時鬧鐘提醒（${b.dueDate} ${b.dueTime}）。` : `已取消瀏覽器提醒。`, false);
     }
 
     function downloadAlarmIcsFromModal() {
@@ -2474,9 +2657,16 @@
       const textEl = document.getElementById(`alarmRingText`);
       if (textEl) textEl.textContent = `${b.dueTime} — ${b.text}（${b.category}）`;
       if (banner) banner.classList.add(`is-ringing`);
+      if (window.MindOsBridge && typeof window.MindOsBridge.setKeepScreenOn === `function`) {
+        window.MindOsBridge.setKeepScreenOn(true);
+      }
+      triggerHaptic(`alarm`);
       playGentleAlarmChime();
       if (ringingChimeTimer) clearInterval(ringingChimeTimer);
-      ringingChimeTimer = setInterval(playGentleAlarmChime, 4000);
+      ringingChimeTimer = setInterval(function() {
+        playGentleAlarmChime();
+        triggerHaptic(`alarm`);
+      }, 4000);
 
       if (`Notification` in window && Notification.permission === `granted`) {
         try {
@@ -2493,7 +2683,13 @@
         clearInterval(ringingChimeTimer);
         ringingChimeTimer = null;
       }
-      document.getElementById(`alarmRingBanner`)?.classList.remove(`is-ringing`);
+      const banner = document.getElementById(`alarmRingBanner`);
+      const wasRinging = Boolean(banner && banner.classList.contains(`is-ringing`));
+      if (banner) banner.classList.remove(`is-ringing`);
+      if (window.MindOsBridge && typeof window.MindOsBridge.setKeepScreenOn === `function` && !breathRunning) {
+        window.MindOsBridge.setKeepScreenOn(false);
+      }
+      return wasRinging;
     }
 
     function startLocalAlarmWatcher() {
@@ -2644,8 +2840,10 @@
 
     function openCloudConfigModal() {
       const cidInput = document.getElementById(`cfgClientIdInput`);
+      const androidCidInput = document.getElementById(`cfgAndroidClientIdInput`);
       const passInput = document.getElementById(`cfgPassphraseInput`);
       if (cidInput) cidInput.value = getActiveClientId();
+      if (androidCidInput) androidCidInput.value = getActiveAndroidClientId();
       if (passInput) passInput.value = encryptionPassphrase || ``;
       showInlineMsg(`cloudConfigMsg`, ``, false);
       document.getElementById(`cloudConfigModal`)?.classList.add(`open`);
@@ -2657,8 +2855,10 @@
 
     function saveCloudConfig() {
       const cidInput = document.getElementById(`cfgClientIdInput`);
+      const androidCidInput = document.getElementById(`cfgAndroidClientIdInput`);
       const passInput = document.getElementById(`cfgPassphraseInput`);
       const cidVal = cidInput ? cidInput.value.trim() : ``;
+      const androidCidVal = androidCidInput ? androidCidInput.value.trim() : ``;
       const passVal = passInput ? passInput.value : ``;
 
       try {
@@ -2666,6 +2866,11 @@
           localStorage.setItem(CLIENT_ID_STORAGE_KEY, cidVal);
         } else {
           localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+        }
+        if (androidCidVal) {
+          localStorage.setItem(ANDROID_CLIENT_ID_STORAGE_KEY, androidCidVal);
+        } else {
+          localStorage.removeItem(ANDROID_CLIENT_ID_STORAGE_KEY);
         }
       } catch (e) {}
 
@@ -2681,13 +2886,142 @@
       const cidInput = document.getElementById(`cfgClientIdInput`);
       if (cidInput) cidInput.value = DEFAULT_CLIENT_ID;
       tokenClient = null;
-      showInlineMsg(`cloudConfigMsg`, `已恢復內建專屬 Client ID。`, false);
+      showInlineMsg(`cloudConfigMsg`, `已恢復內建專屬 Web Client ID。`, false);
+    }
+
+    function base64UrlEncode(bytes) {
+      let bin = ``;
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, `-`).replace(/\//g, `_`).replace(/=+$/, ``);
+    }
+
+    async function createPkcePair() {
+      const randomBytes = crypto.getRandomValues(new Uint8Array(32));
+      const verifier = base64UrlEncode(randomBytes);
+      const digest = await crypto.subtle.digest(`SHA-256`, new TextEncoder().encode(verifier));
+      const challenge = base64UrlEncode(new Uint8Array(digest));
+      return { verifier: verifier, challenge: challenge };
+    }
+
+    async function startNativeAndroidGoogleAuth() {
+      const androidClientId = getActiveAndroidClientId();
+      if (!androidClientId) {
+        openCloudConfigModal();
+        showInlineMsg(
+          `cloudConfigMsg`,
+          `Android App 登入需先於 Google Cloud Console 建立「Android」OAuth 用戶端 ID（套件 ID：com.shun9904406.mindos）並貼入上方欄位；未設定前仍可使用本機儲存與 JSON 備份。`,
+          true
+        );
+        return;
+      }
+
+      try {
+        const pkce = await createPkcePair();
+        const stateToken = base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)));
+        try {
+          sessionStorage.setItem(OAUTH_PKCE_VERIFIER_KEY, pkce.verifier);
+          sessionStorage.setItem(OAUTH_PKCE_STATE_KEY, stateToken);
+        } catch (e) {}
+
+        const redirectUri = (window.MindOsBridge && window.MindOsBridge.oauthRedirectUri) || `com.shun9904406.mindos:/oauth2redirect`;
+        const authParams = new URLSearchParams({
+          client_id: androidClientId,
+          redirect_uri: redirectUri,
+          response_type: `code`,
+          scope: GOOGLE_SCOPES,
+          code_challenge: pkce.challenge,
+          code_challenge_method: `S256`,
+          state: stateToken,
+          prompt: driveAccessToken ? `select_account` : `consent select_account`
+        });
+
+        showToast(`正在開啟系統 Chrome Custom Tabs 進行 Google 安全驗證…`, false);
+        await window.MindOsBridge.openOAuthBrowser(`https://accounts.google.com/o/oauth2/v2/auth?${authParams.toString()}`);
+      } catch (err) {
+        showToast(`開啟 Google 登入頁面失敗：${err && err.message ? err.message : `請稍後再試`}`, true);
+      }
+    }
+
+    async function handleNativeOAuthRedirect(rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        const hashParams = new URLSearchParams((parsed.hash || ``).replace(/^#/, ``));
+        const queryParams = parsed.searchParams;
+        const errCode = queryParams.get(`error`) || hashParams.get(`error`);
+        if (errCode) {
+          showToast(`Google 授權未完成（${errCode}）。`, true);
+          return;
+        }
+
+        const directToken = hashParams.get(`access_token`);
+        if (directToken) {
+          driveAccessToken = directToken;
+          await fetchGoogleUserEmail();
+          updateCloudHeaderUI();
+          await pullFromGoogleDrive(true);
+          triggerHaptic(`success`);
+          showToast(`已完成 Google 登入並同步資料。`, false);
+          return;
+        }
+
+        const code = queryParams.get(`code`);
+        const returnedState = queryParams.get(`state`) || ``;
+        const expectedState = sessionStorage.getItem(OAUTH_PKCE_STATE_KEY) || ``;
+        const verifier = sessionStorage.getItem(OAUTH_PKCE_VERIFIER_KEY) || ``;
+        sessionStorage.removeItem(OAUTH_PKCE_STATE_KEY);
+        sessionStorage.removeItem(OAUTH_PKCE_VERIFIER_KEY);
+
+        if (!code || !verifier) {
+          showToast(`未收到有效的 Google 授權碼，請重新點擊登入。`, true);
+          return;
+        }
+        if (expectedState && returnedState && expectedState !== returnedState) {
+          showToast(`OAuth 狀態驗證不符，已中止登入以保護帳號安全。`, true);
+          return;
+        }
+
+        const androidClientId = getActiveAndroidClientId();
+        const redirectUri = (window.MindOsBridge && window.MindOsBridge.oauthRedirectUri) || `com.shun9904406.mindos:/oauth2redirect`;
+        const tokenBody = new URLSearchParams({
+          client_id: androidClientId,
+          code: code,
+          code_verifier: verifier,
+          grant_type: `authorization_code`,
+          redirect_uri: redirectUri
+        });
+
+        const tokenRes = await fetch(`https://oauth2.googleapis.com/token`, {
+          method: `POST`,
+          headers: { "Content-Type": `application/x-www-form-urlencoded` },
+          body: tokenBody.toString()
+        });
+        const tokenJson = await tokenRes.json().catch(function() { return {}; });
+        if (!tokenRes.ok || !tokenJson.access_token) {
+          const reason = tokenJson.error_description || tokenJson.error || `HTTP ${tokenRes.status}`;
+          showToast(`交換 Google 權杖失敗（${reason}）。`, true);
+          return;
+        }
+
+        driveAccessToken = tokenJson.access_token;
+        await fetchGoogleUserEmail();
+        updateCloudHeaderUI();
+        await pullFromGoogleDrive(true);
+        triggerHaptic(`success`);
+        showToast(`Google 雲端登入與同步完成。`, false);
+      } catch (err) {
+        showToast(`處理 Google 登入回傳失敗：${err && err.message ? err.message : `格式異常`}`, true);
+      }
     }
 
     function handleCloudAuthClick() {
+      if (window.MindOsBridge && window.MindOsBridge.isNativeAndroid) {
+        startNativeAndroidGoogleAuth();
+        return;
+      }
+
       const clientId = getActiveClientId();
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        alert(`尚未載入 Google 登入元件，請確認網路連線或重新整理頁面。`);
+        showToast(`尚未載入 Google 登入元件，請確認網路連線或重新整理頁面。`, true);
         return;
       }
 
@@ -2697,13 +3031,14 @@
           scope: GOOGLE_SCOPES,
           callback: async function(tokenResponse) {
             if (!tokenResponse || !tokenResponse.access_token) {
-              alert(`未取得 Google 授權，請再試一次。`);
+              showToast(`未取得 Google 授權，請再試一次。`, true);
               return;
             }
             driveAccessToken = tokenResponse.access_token;
             await fetchGoogleUserEmail();
             updateCloudHeaderUI();
             await pullFromGoogleDrive(true);
+            triggerHaptic(`success`);
           }
         });
       }
@@ -2799,7 +3134,7 @@
           badge.classList.add(`is-locked`);
           badge.textContent = `CLOUD ERR // 同步失敗`;
         }
-        alert(err && err.message ? err.message : `雲端同步發生錯誤`);
+        showToast(err && err.message ? err.message : `雲端同步發生錯誤`, true);
       }
     }
 
@@ -2896,7 +3231,11 @@
       else el.classList.remove(`is-error`);
     }
 
+    let currentActiveTab = `today`;
+
     function switchTab(tabId) {
+      currentActiveTab = tabId;
+      triggerHaptic(`tap`);
       const tabs = [`today`, `reflection`, `principles`, `vault`];
       tabs.forEach(function(id) {
         const btn = document.getElementById(`tab-btn-` + id);
@@ -2920,6 +3259,7 @@
     }
 
     function toggleLowBattery() {
+      triggerHaptic(`toggle`);
       appState.lowBatteryMode = !appState.lowBatteryMode;
       if (!appState.lowBatteryMode) appState.peekNonPriority = false;
       persistState();
@@ -2945,6 +3285,7 @@
     }
 
     function setBaseline(key, val) {
+      triggerHaptic(`tap`);
       appState.baseline[key] = val;
       persistState();
       renderBaselineControls();
@@ -3489,7 +3830,7 @@
               <button type="button" class="btn btn-xs" onclick="openGoogleCalendarWeb(${b.id})" title="免登入直接開啟 Google 日曆新增">↗ 網頁日曆</button>
               <button type="button" class="btn btn-positive btn-xs" onclick="syncBulletToGoogleTasks(${b.id}, false)">${b.gtaskId ? `↻ 更新任務` : `✓ Google 任務`}</button>
               <button type="button" class="btn btn-xs" onclick="openAlarmModal(${b.id})">⏰ 設鬧鐘</button>
-              ${b.location ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs">📍 地圖</a>` : ``}
+              ${b.location ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs" onclick="return handleExternalLinkClick(event, this.href)">📍 地圖</a>` : ``}
               <button type="button" class="btn btn-xs" onclick="downloadIcsForBullet(${b.id})">📆 .ics</button>
               <button type="button" class="btn btn-xs" onclick="openScheduleModal(${b.id})">改時間</button>
             </div>
@@ -3662,6 +4003,10 @@
     function startBreathing() {
       if (breathSecondsLeft <= 0) { breathSecondsLeft = 180; breathCycleElapsed = 0; }
       breathRunning = true;
+      if (window.MindOsBridge && typeof window.MindOsBridge.setKeepScreenOn === `function`) {
+        window.MindOsBridge.setKeepScreenOn(true);
+      }
+      triggerHaptic(`toggle`);
       const btn = document.getElementById(`breathStartBtn`);
       if (btn) btn.textContent = `暫停呼吸`;
       updateBreathDisplay();
@@ -3669,9 +4014,13 @@
       breathTimerId = setInterval(function() {
         breathSecondsLeft -= 1;
         breathCycleElapsed = (breathCycleElapsed + 1) % 10;
+        if (breathCycleElapsed === 0 || breathCycleElapsed === 4) {
+          triggerHaptic(`tap`);
+        }
         if (breathSecondsLeft <= 0) {
           breathSecondsLeft = 0;
           pauseBreathing();
+          triggerHaptic(`success`);
           const phaseEl = document.getElementById(`breathPhaseText`);
           if (phaseEl) phaseEl.textContent = `已完成 3 分鐘重置`;
           return;
@@ -3682,6 +4031,9 @@
     function pauseBreathing() {
       breathRunning = false;
       if (breathTimerId) { clearInterval(breathTimerId); breathTimerId = null; }
+      if (window.MindOsBridge && typeof window.MindOsBridge.setKeepScreenOn === `function`) {
+        window.MindOsBridge.setKeepScreenOn(false);
+      }
       const btn = document.getElementById(`breathStartBtn`);
       if (btn) btn.textContent = breathSecondsLeft > 0 && breathSecondsLeft < 180 ? `繼續呼吸` : `開始 3 分鐘呼吸`;
     }
@@ -4097,7 +4449,18 @@
     function exportBackupJson() {
       const payload = JSON.stringify(appState, null, 2);
       const todayStr = new Date().toISOString().slice(0, 10);
-      const filename = `mindos-v08-backup-${todayStr}.json`;
+      const filename = `mindos-v09-backup-${todayStr}.json`;
+
+      if (window.MindOsBridge && window.MindOsBridge.isNativeAndroid) {
+        window.MindOsBridge.shareBackupJson({ filename: filename, content: payload }).then(function(res) {
+          if (!res.ok) {
+            const ta = document.getElementById(`jsonPasteInput`);
+            if (ta) ta.value = payload;
+          }
+          showInlineMsg(`vaultStatusMsg`, res.message, !res.ok);
+        });
+        return;
+      }
 
       if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
         window.notebookAppApi.triggerFileDownload({ content: payload, contentType: `text/plain`, encoding: `UTF-8`, filename: filename });
@@ -4420,7 +4783,54 @@
       };
     }
 
+    const GEMINI_COPILOT_MODELS = [
+      { id: `gemini-2.5-flash`, label: `Gemini 2.5 Flash` },
+      { id: `gemini-2.5-flash-lite`, label: `Gemini 2.5 Flash-Lite` }
+    ];
+
+    function formatGeminiHttpError(status, errBodyText, modelId) {
+      let apiStatus = ``;
+      let apiMsg = ``;
+      try {
+        const parsedErr = JSON.parse(errBodyText || `{}`);
+        if (parsedErr && parsedErr.error) {
+          apiStatus = parsedErr.error.status || ``;
+          apiMsg = parsedErr.error.message || ``;
+        }
+      } catch (e) {
+        apiMsg = String(errBodyText || ``).slice(0, 140);
+      }
+
+      let hint = ``;
+      if (status === 400) hint = `請確認 API Key 格式正確且無多餘空白`;
+      else if (status === 401 || status === 403) hint = `API Key 無效或未啟用 Generative Language API`;
+      else if (status === 404) hint = `模型端點 ${modelId} 不可用或已異動`;
+      else if (status === 429) hint = `API 呼叫配額已滿，請稍後再試`;
+      else if (status >= 500) hint = `Google Gemini 服務暫時異常`;
+
+      const detailParts = [
+        `HTTP ${status}${apiStatus ? ` (${apiStatus})` : ``}`,
+        hint,
+        apiMsg ? apiMsg.slice(0, 120) : ``
+      ].filter(Boolean);
+      return detailParts.join(`：`);
+    }
+
+    function extractGeminiJsonText(data) {
+      const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)
+        ? data.candidates[0].content.parts
+        : [];
+      const nonThought = parts
+        .filter(function(p) { return p && !p.thought && typeof p.text === `string`; })
+        .map(function(p) { return p.text; })
+        .join(`\n`)
+        .trim();
+      const raw = nonThought || parts.map(function(p) { return (p && p.text) || ``; }).join(`\n`).trim();
+      return raw.replace(/^```(?:json)?\s*/i, ``).replace(/\s*```$/i, ``).trim();
+    }
+
     async function callGeminiCopilotPlan(narrative, apiKey) {
+      const cleanKey = String(apiKey || ``).trim();
       const todayStr = formatDateYMD(new Date());
       const nowTime = new Date().toLocaleTimeString(`zh-Hant-TW`, { hour12: false, hour: `2-digit`, minute: `2-digit` });
       const origin = (document.getElementById(`copilotOriginInput`)?.value || ``).trim() || `使用者目前位置`;
@@ -4440,52 +4850,72 @@
         narrative
       ].join(`\n`);
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: `POST`,
-          headers: { "Content-Type": `application/json` },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: `application/json`,
-              temperature: 0.2
-            }
-          })
+      let lastErr = null;
+      for (let m = 0; m < GEMINI_COPILOT_MODELS.length; m++) {
+        const modelInfo = GEMINI_COPILOT_MODELS[m];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelInfo.id)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+        let res;
+        try {
+          res = await fetch(endpoint, {
+            method: `POST`,
+            headers: { "Content-Type": `application/json` },
+            body: JSON.stringify({
+              contents: [{ role: `user`, parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: `application/json`,
+                temperature: 0.2
+              }
+            })
+          });
+        } catch (netErr) {
+          throw new Error(`網路連線失敗（${netErr && netErr.message ? netErr.message : `無法連線至 generativelanguage.googleapis.com`}）`);
         }
-      );
 
-      if (!res.ok) {
-        throw new Error(`Gemini API HTTP ${res.status}`);
+        if (!res.ok) {
+          const errText = await res.text().catch(function() { return ``; });
+          lastErr = new Error(formatGeminiHttpError(res.status, errText, modelInfo.id));
+          if (res.status === 404 && m < GEMINI_COPILOT_MODELS.length - 1) {
+            continue;
+          }
+          throw lastErr;
+        }
+
+        const data = await res.json();
+        const textOut = extractGeminiJsonText(data);
+        if (!textOut) {
+          throw new Error(`HTTP 200 但 Gemini 未回傳文字內容（可能被安全過濾器攔截）`);
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(textOut);
+        } catch (parseErr) {
+          throw new Error(`Gemini 回傳 JSON 解析失敗：${parseErr.message}`);
+        }
+        if (!parsed || !Array.isArray(parsed.stops)) {
+          throw new Error(`Gemini 回傳 JSON 缺少 stops 陣列`);
+        }
+        return {
+          engine: `${modelInfo.label} AI`,
+          aiFeasibility: parsed.feasibilityTitle ? {
+            level: parsed.feasibilityLevel || `warn`,
+            title: parsed.feasibilityTitle,
+            advice: parsed.feasibilityAdvice || ``
+          } : null,
+          stops: parsed.stops.map(function(s) {
+            return {
+              title: String(s.title || ``).trim(),
+              location: String(s.location || ``).trim(),
+              category: s.category || detectCategory(s.title || ``),
+              dueDate: s.dueDate || todayStr,
+              suggestedTime: s.suggestedTime || ``,
+              closingWarning: String(s.closingWarning || ``).trim(),
+              priority: Boolean(s.priority),
+              deferred: Boolean(s.deferred)
+            };
+          }).filter(function(s) { return Boolean(s.title); })
+        };
       }
-      const data = await res.json();
-      const textOut = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
-        ? data.candidates[0].content.parts[0].text
-        : ``;
-      const parsed = JSON.parse(textOut);
-      if (!parsed || !Array.isArray(parsed.stops)) {
-        throw new Error(`Gemini 回傳格式不完整`);
-      }
-      return {
-        engine: `Gemini 2.5 Flash AI`,
-        aiFeasibility: parsed.feasibilityTitle ? {
-          level: parsed.feasibilityLevel || `warn`,
-          title: parsed.feasibilityTitle,
-          advice: parsed.feasibilityAdvice || ``
-        } : null,
-        stops: parsed.stops.map(function(s) {
-          return {
-            title: String(s.title || ``).trim(),
-            location: String(s.location || ``).trim(),
-            category: s.category || detectCategory(s.title || ``),
-            dueDate: s.dueDate || todayStr,
-            suggestedTime: s.suggestedTime || ``,
-            closingWarning: String(s.closingWarning || ``).trim(),
-            priority: Boolean(s.priority),
-            deferred: Boolean(s.deferred)
-          };
-        }).filter(function(s) { return Boolean(s.title); })
-      };
+      throw lastErr || new Error(`Gemini 呼叫失敗`);
     }
 
     async function runAiRouteCopilot() {
@@ -4499,19 +4929,22 @@
       const apiKey = getSavedGeminiApiKey();
 
       if (btn) { btn.disabled = true; btn.textContent = `規劃中…`; }
-      showInlineMsg(`copilotStatusMsg`, apiKey ? `正在透過 Gemini AI 分析順序、地圖路線與體力負荷…` : `正在分析關門時間、路線順序與體力負荷…`, false);
+      showInlineMsg(`copilotStatusMsg`, apiKey ? `正在透過 Gemini 2.5 Flash 分析順序、地圖路線與體力負荷…` : `正在分析關門時間、路線順序與體力負荷…`, false);
 
       try {
         if (apiKey) {
           try {
             copilotPlanData = await callGeminiCopilotPlan(narrative, apiKey);
-            showInlineMsg(`copilotStatusMsg`, `Gemini AI 規劃完成！可檢視體力警示、一鍵開 Google 地圖或匯入清單。`, false);
+            triggerHaptic(`success`);
+            showInlineMsg(`copilotStatusMsg`, `${copilotPlanData.engine} 規劃完成！可檢視體力警示、一鍵開 Google 地圖或匯入清單。`, false);
           } catch (aiErr) {
             copilotPlanData = buildLocalCopilotPlan(narrative);
-            showInlineMsg(`copilotStatusMsg`, `Gemini 連線失敗（${aiErr.message}），已自動切換為內建智慧排程引擎完成規劃。`, false);
+            triggerHaptic(`warning`);
+            showInlineMsg(`copilotStatusMsg`, `Gemini 呼叫失敗（${aiErr.message}）；已自動切換為內建免金鑰智慧排程引擎完成規劃。`, true);
           }
         } else {
           copilotPlanData = buildLocalCopilotPlan(narrative);
+          triggerHaptic(`tap`);
           showInlineMsg(`copilotStatusMsg`, `已完成路線與體力評估！（如需進階語意規劃，可點右上角 🔑 填入免費 Gemini API Key）`, false);
         }
         renderCopilotResult();
@@ -4580,7 +5013,7 @@
           if (!st.deferred) activeOrder += 1;
           const stepLabel = st.deferred ? `延` : String(activeOrder);
           const mapLink = st.location
-            ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs">📍 ${escapeHtml(st.location)}</a>`
+            ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs" onclick="return handleExternalLinkClick(event, this.href)">📍 ${escapeHtml(st.location)}</a>`
             : ``;
 
           return `
@@ -4664,6 +5097,41 @@
       }
     }
 
+    function closeTopOpenModal() {
+      const modalOrder = [
+        { id: `alarmModal`, close: closeAlarmModal },
+        { id: `scheduleModal`, close: closeScheduleModal },
+        { id: `cloudConfigModal`, close: closeCloudConfigModal },
+        { id: `breathModal`, close: closeBreathModal },
+        { id: `declutterModal`, close: closeDeclutterModal }
+      ];
+      for (let i = 0; i < modalOrder.length; i++) {
+        const el = document.getElementById(modalOrder[i].id);
+        if (el && el.classList.contains(`open`)) {
+          modalOrder[i].close();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function initNativeBridgeSafely() {
+      if (!window.MindOsBridge || typeof window.MindOsBridge.init !== `function`) return;
+      window.MindOsBridge.init({
+        closeTopModal: closeTopOpenModal,
+        stopRingingAlarm: stopRingingAlarm,
+        returnToTodayTab: function() {
+          if (currentActiveTab !== `today`) {
+            switchTab(`today`);
+            return true;
+          }
+          return false;
+        },
+        showToast: showToast,
+        onOAuthRedirect: handleNativeOAuthRedirect
+      });
+    }
+
     /* ==================== INIT & PWA ==================== */
     async function initApp() {
       const now = new Date();
@@ -4690,8 +5158,11 @@
 
       renderAllViews();
       startLocalAlarmWatcher();
+      initNativeBridgeSafely();
+      window.addEventListener(`load`, initNativeBridgeSafely, { once: true });
 
-      if (`serviceWorker` in navigator && (location.protocol === `https:` || location.hostname === `localhost`)) {
+      const isNativeApp = Boolean(window.MindOsBridge && window.MindOsBridge.isNative);
+      if (!isNativeApp && `serviceWorker` in navigator && (location.protocol === `https:` || location.hostname === `localhost`)) {
         navigator.serviceWorker.register(`./sw.js`).catch(function() {});
       }
 

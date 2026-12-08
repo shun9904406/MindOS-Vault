@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MindOS</string>
+    <string name="title_activity_main">MindOS</string>
+    <string name="package_name">com.shun9904406.mindos</string>
+    <string name="custom_url_scheme">com.shun9904406.mindos</string>
+</resources>
