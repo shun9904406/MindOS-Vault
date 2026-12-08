@@ -9,4 +9,32 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # ...其餘步驟保持不變
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies and build web
+        run: |
+          bun install
+          bun run build
+
+      - name: Sync Capacitor Android
+        run: bunx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindOS-Vault-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
