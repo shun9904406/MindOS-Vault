@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="architectural-editorial">
+  <title>MindOS v0.7 // 個人雲端同步版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Google Identity Services (OAuth 2.0 Token Client) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Architectural Editorial Palette */
+      --ink: #181715;
+      --canvas: #F4EFE6;
+      --canvas-subtle: #EAE3D5;
+      --sage: #BCC2B7;
+      --sage-strong: #9AA394;
+      --accent: #5E3826;
+      --accent-hover: #47291B;
+      --accent-soft: #E9DDD5;
+
+      /* Semantic Muted Accents */
+      --positive: #2E4A36;
+      --positive-soft: #DCE5DF;
+      --danger: #8C2D23;
+      --danger-soft: #F2DFDC;
+      --warning: #5E3826;
+      --warning-soft: #EFE4D6;
+
+      --on-surface: var(--ink);
+      --on-surface-variant: #4E4A44;
+      --on-accent: var(--canvas);
+
+      /* Data series */
+      --data-1: #5E3826;
+      --data-2: #2E4A36;
+      --data-3: #8C2D23;
+      --data-4: #3A4D5C;
+      --data-5: #181715;
+      --data-context: #BCC2B7;
+
+      /* Typography */
+      --font-headline: 'Jost', 'Montserrat', 'Noto Sans TC', sans-serif;
+      --font-body: 'Noto Sans TC', 'Jost', sans-serif;
+      --font-label: 'Jost', 'Noto Sans TC', sans-serif;
+      --font-mono: 'IBM Plex Mono', 'Noto Sans TC', monospace;
+
+      /* Sharp Architectural Corners */
+      --radius-none: 0px;
+
+      /* Structural Hairlines */
+      --hairline-sage: 1px solid var(--sage);
+      --hairline-ink: 1px solid var(--ink);
+      --hairline-accent: 1px solid var(--accent);
+
+      /* Type scale */
+      --display-size: clamp(1.5rem, 1.25rem + 0.9vw, 2.15rem);
+      --headline-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+      --subhead-size: clamp(0.975rem, 0.94rem + 0.18vw, 1.1rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.25rem;
+      --space-2xl: 3.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-fast: 150ms;
+      --dur-mid: 220ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.7;
+      background-color: var(--canvas);
+      color: var(--on-surface);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      border-radius: var(--radius-none);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .slash-prefix::before {
+      content: "// ";
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .app-shell {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+    }
+
+    .app-header {
+      border-bottom: var(--hairline-ink);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .headline strong { font-weight: 600; }
+
+    .caption-sage {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.03em;
+      margin: var(--space-xs) 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .save-status {
+      font-family: var(--font-mono);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      padding: 0.35rem 0.65rem;
+      background-color: var(--canvas-subtle);
+      border: var(--hairline-sage);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .save-status.is-synced {
+      border-color: var(--positive);
+      color: var(--positive);
+      background-color: var(--positive-soft);
+    }
+
+    .save-status.is-locked {
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    /* Cloud Privacy Gate Banner */
+    .cloud-bar {
+      margin-top: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--hairline-ink);
+      background-color: var(--canvas-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .cloud-bar.is-connected {
+      border-left: 3px solid var(--positive);
+    }
+
+    .cloud-bar.is-disconnected {
+      border-left: 3px solid var(--accent);
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      margin-top: var(--space-md);
+      border-top: var(--hairline-sage);
+      padding-top: var(--space-xs);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--on-surface-variant);
+      transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--ink);
+      background-color: var(--canvas-subtle);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+      background-color: var(--canvas-subtle);
+      font-weight: 600;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: 0;
+      max-width: 100%;
+      margin: 0;
+      overflow: visible;
+    }
+
+    .page-grid * { min-width: 0; }
+
+    .stack { display: flex; flex-direction: column; gap: var(--space-lg); }
+    .stack-sm { display: flex; flex-direction: column; gap: var(--space-sm); }
+    .stack-md { display: flex; flex-direction: column; gap: var(--space-md); }
+
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .panel {
+      background-color: var(--canvas);
+      border: var(--hairline-ink);
+      padding: var(--space-lg);
+    }
+
+    .panel-tinted {
+      background-color: var(--canvas-subtle);
+      border: var(--hairline-sage);
+      padding: var(--space-md);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      line-height: 1.25;
+      margin: 0 0 var(--space-xs);
+      color: var(--ink);
+    }
+
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin: 0 0 var(--space-xs);
+      color: var(--ink);
+    }
+
+    .label {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .helper-text {
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-sm);
+      max-width: 65ch;
+    }
+
+    .divider {
+      border: none;
+      border-top: var(--hairline-sage);
+      margin: var(--space-md) 0;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+    .input-field, .select-field, .textarea-field {
+      width: 100%;
+      background-color: var(--canvas);
+      border: var(--hairline-ink);
+      padding: 0.6rem 0.75rem;
+      min-height: 44px;
+      color: var(--ink);
+      transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .select-field { padding-right: 2rem; }
+
+    .textarea-field {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    .input-field:focus, .select-field:focus, .textarea-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: var(--canvas-subtle);
+    }
+
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+    .row-end { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
+    .row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0.5rem 0.95rem;
+      border: var(--hairline-ink);
+      background-color: transparent;
+      color: var(--ink);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--canvas-subtle);
+      border-color: var(--accent);
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: var(--canvas);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .btn-sage {
+      background-color: var(--canvas-subtle);
+      border-color: var(--sage-strong);
+      color: var(--ink);
+    }
+
+    .btn-sage:hover:not(:disabled) {
+      background-color: var(--sage);
+      border-color: var(--ink);
+    }
+
+    .btn-danger {
+      background-color: transparent;
+      border-color: var(--sage-strong);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.8125rem;
+    }
+
+    .btn-recording {
+      background-color: var(--danger);
+      border-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.5rem;
+      background-color: var(--canvas-subtle);
+      border: var(--hairline-sage);
+      color: var(--ink);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+
+    .tag-slate {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-warn {
+      background-color: var(--warning-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-muted {
+      background-color: var(--canvas);
+      border-color: var(--sage);
+      color: var(--on-surface-variant);
+    }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+    .chip-btn {
+      min-height: 38px;
+      padding: 0.25rem 0.65rem;
+      border: var(--hairline-sage);
+      background-color: var(--canvas);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      background-color: var(--canvas-subtle);
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .chip-btn.active {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: var(--canvas);
+      font-weight: 600;
+    }
+
+    .chip-btn.active-sage {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .toggle-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--hairline-sage);
+      background-color: var(--canvas-subtle);
+    }
+
+    .toggle-card.is-on {
+      background-color: var(--accent-soft);
+      border: var(--hairline-accent);
+      border-left: 3px solid var(--accent);
+    }
+
+    .switch-btn {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      border: var(--hairline-ink);
+      background-color: var(--canvas);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease-out);
+      padding: 0;
+    }
+
+    .switch-btn[aria-checked="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      background-color: var(--ink);
+      transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .switch-btn[aria-checked="true"] .switch-thumb {
+      transform: translateX(22px);
+      background-color: var(--canvas);
+    }
+
+    .balance-track {
+      display: flex;
+      height: 10px;
+      overflow: hidden;
+      background-color: var(--canvas-subtle);
+      border: var(--hairline-ink);
+      margin: var(--space-sm) 0;
+    }
+
+    .balance-seg-health { background-color: var(--data-2); }
+    .balance-seg-work { background-color: var(--data-1); }
+    .balance-seg-rel { background-color: var(--data-3); }
+    .balance-seg-self { background-color: var(--data-4); }
+    .balance-seg-admin { background-color: var(--data-5); }
+
+    .balance-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 5px;
+    }
+
+    .bullet-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--hairline-sage);
+      background-color: var(--canvas);
+      transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    }
+
+    .bullet-item:hover {
+      background-color: var(--canvas-subtle);
+      border-color: var(--ink);
+    }
+
+    .bullet-item.is-priority { border-left: 3px solid var(--accent); }
+    .bullet-item.is-done, .bullet-item.is-dropped { opacity: 0.62; background-color: var(--canvas-subtle); }
+
+    .bullet-sym {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      width: 34px;
+      height: 34px;
+      border: var(--hairline-ink);
+      background-color: var(--canvas);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bullet-sym:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .bullet-text { word-break: break-word; font-weight: 400; }
+    .bullet-text.struck { text-decoration: line-through; color: var(--on-surface-variant); }
+
+    .star-btn {
+      min-width: 34px;
+      min-height: 34px;
+      border: var(--hairline-sage);
+      background: var(--canvas);
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .star-btn.is-starred {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .preview-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr) 128px auto auto;
+      gap: var(--space-xs);
+      align-items: center;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--hairline-sage);
+      background-color: var(--canvas-subtle);
+    }
+
+    .preview-row .select-field,
+    .preview-row .input-field {
+      min-height: 36px;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.875rem;
+    }
+
+    .principle-card {
+      padding: var(--space-md);
+      border: var(--hairline-sage);
+      border-left: 3px solid var(--ink);
+      background-color: var(--canvas);
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(24, 23, 21, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-md);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background-color: var(--canvas);
+      border: var(--hairline-ink);
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: var(--space-lg);
+    }
+
+    .breath-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg) var(--space-md);
+      background-color: var(--canvas-subtle);
+      border: var(--hairline-ink);
+      text-align: center;
+    }
+
+    .breath-circle-wrap {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      display: grid;
+      place-items: center;
+      margin-bottom: var(--space-md);
+    }
+
+    .breath-ring-outer {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--ink);
+      background-color: var(--canvas);
+    }
+
+    .breath-orb {
+      width: 84px;
+      height: 84px;
+      background-color: var(--ink);
+      transform: scale(0.75);
+      transition: transform 1s linear, background-color var(--dur-mid) var(--ease-out);
+    }
+
+    .breath-orb.inhale { background-color: var(--positive); }
+    .breath-orb.exhale { background-color: var(--accent); }
+
+    .breath-phase-label {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .breath-sub {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .inline-msg {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--positive);
+      min-height: 1.25em;
+    }
+
+    .inline-msg.is-error { color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: var(--space-xl) var(--space-md);
+      border: 1px dashed var(--sage-strong);
+      background-color: var(--canvas-subtle);
+    }
+
+    .url-box {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--canvas);
+      border: var(--hairline-ink);
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    @media (max-width: 860px) {
+      .page-grid { grid-template-columns: minmax(0, 1fr); }
+      .card-grid-3 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: var(--space-md) var(--space-sm) var(--space-xl); }
+      .panel { padding: var(--space-md); }
+      .card-grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .preview-row { grid-template-columns: 78px minmax(0, 1fr); }
+      .tab-btn { padding: var(--space-sm); font-size: 0.85rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div>
+          <h1 class="headline"><span class="slash-prefix"></span>MindOS v0.7 — <strong>個人雲端同步版</strong></h1>
+          <p class="caption-sage">PRIVATE CLOUD VAULT // 登入個人 Google 雲端隱藏空間 · 跨裝置加密/同步</p>
+        </div>
+        <div class="header-actions">
+          <span id="saveStatus" class="save-status is-locked">LOCKED // 待登入雲端</span>
+          <button type="button" id="cloudAuthBtn" class="btn btn-primary" onclick="handleCloudAuthClick()">登入個人雲端</button>
+          <button type="button" id="cloudSyncBtn" class="btn btn-sage" onclick="manualCloudSync()" disabled>立即同步</button>
+          <button type="button" class="btn" onclick="openBreathModal()">3分鐘重置</button>
+          <button type="button" class="btn" onclick="openDeclutterModal()">PM 斷捨離檢核</button>
+        </div>
+      </div>
+
+      <!-- Cloud Privacy & Account Bar -->
+      <div id="cloudStatusBar" class="cloud-bar is-disconnected">
+        <div class="stack-sm" style="gap: 2px;">
+          <div id="cloudAccountText" style="font-size: 0.875rem; font-weight: 600;">尚未登入個人雲端（目前僅顯示本機工作區快取；登入後將自動掛載你自己的 Google Drive 隱藏專屬檔案）</div>
+          <div style="font-size: 0.78rem; color: var(--on-surface-variant);">
+            隱私架構：使用 Google Drive <code>appDataFolder</code> 專屬空間，僅你的帳號可存取；若在 Vault 設定「端對端加密密碼」，雲端檔案將以 AES-GCM 密文儲存。
+          </div>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn btn-sm" onclick="openCloudConfigModal()">Client ID / 加密設定</button>
+          <button type="button" id="cloudSignOutBtn" class="btn btn-sm" style="display: none;" onclick="signOutCloud()">登出雲端</button>
+        </div>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="主要功能分頁">
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-today" aria-selected="true" aria-controls="panel-today" onclick="switchTab('today')">01 // Today 今日子彈</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-reflection" aria-selected="false" aria-controls="panel-reflection" onclick="switchTab('reflection')">02 // Reflection 反思拆解</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-principles" aria-selected="false" aria-controls="panel-principles" onclick="switchTab('principles')">03 // Principles 原則實驗室</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-btn-vault" aria-selected="false" aria-controls="panel-vault" onclick="switchTab('vault')">04 // Vault 雲端與 AI 打包</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ==================== TAB 1: TODAY ==================== -->
+      <section id="panel-today" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-today">
+        <div class="stack">
+          <div class="panel stack-md">
+            <div class="page-grid" style="gap: var(--space-md);">
+              <div class="field-group">
+                <label class="label" for="northStarInput">// 今日或本週羅盤錨點（NORTH STAR）</label>
+                <input id="northStarInput" class="input-field" type="text" placeholder="寫下目前唯一最需要守住的方向或底線…" oninput="updateNorthStar(this.value)">
+              </div>
+              <div class="toggle-card" id="lowBatteryCard">
+                <div>
+                  <div style="font-weight: 600; font-size: 0.9375rem;">低電量保護模式</div>
+                  <div class="helper-text" style="margin: 0; font-size: 0.8rem;">開啟後自動折疊非 ★ 優先項目，只顯示今日底線。</div>
+                </div>
+                <button type="button" id="lowBatterySwitch" class="switch-btn" role="switch" aria-checked="false" aria-label="切換低電量保護模式" onclick="toggleLowBattery()">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            <hr class="divider" style="margin: var(--space-xs) 0;">
+
+            <div>
+              <div class="row-between" style="margin-bottom: var(--space-xs);">
+                <span class="label" style="margin: 0;">// 今日生理基線（點選目前狀態，無需勉強對齊高標準）</span>
+                <span id="baselineHint" class="inline-msg mono-num"></span>
+              </div>
+              <div class="card-grid-3">
+                <div class="field-group">
+                  <span class="label">體力（ENERGY）</span>
+                  <div id="energyGroup" class="chip-group" role="group" aria-label="體力評分"></div>
+                </div>
+                <div class="field-group">
+                  <span class="label">腦霧（BRAIN FOG）</span>
+                  <div id="fogGroup" class="chip-group" role="group" aria-label="腦霧程度"></div>
+                </div>
+                <div class="field-group">
+                  <span class="label">睡眠（SLEEP）</span>
+                  <div id="sleepGroup" class="chip-group" role="group" aria-label="睡眠品質"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="page-grid">
+            <div class="stack">
+              <section class="panel stack-sm" aria-labelledby="voiceSectionTitle">
+                <div class="row-between">
+                  <div>
+                    <h2 id="voiceSectionTitle" class="section-title"><span class="slash-prefix"></span><strong>語音 / 打字</strong>快速轉子彈筆記</h2>
+                    <p class="helper-text" style="margin-bottom: 0;">一口氣講出或輸入所有雜事，系統自動斷句、辨識符號（○ 事件 / • 任務 / — 備忘）與分類。</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" onclick="loadVoiceExample()">填入範例口語</button>
+                </div>
+
+                <div class="field-group">
+                  <label class="label" for="voiceTextInput">// 口語速記輸入區（支援繁體中文語音辨識 ZH-TW）</label>
+                  <textarea id="voiceTextInput" class="textarea-field" rows="3" placeholder="例如：今天要看桃總榮精神科、做麵包、跑國稅局帶私章、跑農會、買紙箱"></textarea>
+                </div>
+
+                <div class="row-wrap">
+                  <button type="button" id="micBtn" class="btn" onclick="toggleSpeechRecognition()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    <span id="micBtnLabel">開始語音輸入</span>
+                  </button>
+                  <button type="button" class="btn btn-primary" onclick="parseVoiceToPreview()">智慧拆解為子彈筆記</button>
+                  <button type="button" class="btn" onclick="copyForAiParse()">複製給 AI 拆解</button>
+                  <button type="button" class="btn" onclick="toggleAiPasteBox()">貼上 AI 結果批次匯入</button>
+                </div>
+
+                <div id="voiceStatusMsg" class="inline-msg" aria-live="polite"></div>
+
+                <div id="aiPasteBox" class="panel-tinted stack-sm" style="display: none; margin-top: var(--space-xs);">
+                  <label class="label" for="aiPasteInput">// 貼上外部 AI 結構化後的子彈清單（每行一條，支援 ○ / • / — 與 [分類]）</label>
+                  <textarea id="aiPasteInput" class="textarea-field" rows="4" placeholder="○ [健康] 看桃總榮精神科&#10;• [烘焙/工作] 做麵包&#10;• [行政/日常] 跑國稅局&#10;— [行政/日常] 記得帶私章"></textarea>
+                  <div class="row-wrap">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="parseAiPasteToPreview()">解析並預覽</button>
+                    <button type="button" class="btn btn-sm" onclick="toggleAiPasteBox(false)">收合</button>
+                  </div>
+                </div>
+
+                <div id="parsePreviewBox" class="stack-sm" style="display: none; margin-top: var(--space-xs); padding-top: var(--space-sm); border-top: var(--hairline-ink);">
+                  <div class="row-between">
+                    <span class="label" style="margin: 0;">// 拆解預覽（可微調符號、文字、分類與 ★ 優先後再匯入）</span>
+                    <button type="button" class="btn btn-sm" onclick="clearParsePreview()">清除預覽</button>
+                  </div>
+                  <div id="parsePreviewList" class="stack-sm"></div>
+                  <div class="row-wrap" style="margin-top: var(--space-xs);">
+                    <button type="button" class="btn btn-primary" onclick="commitPreviewBullets()">確認匯入今日清單</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel stack-sm" aria-labelledby="bulletListTitle">
+                <div class="row-between">
+                  <div>
+                    <h2 id="bulletListTitle" class="section-title"><span class="slash-prefix"></span><strong>今日子彈清單</strong></h2>
+                    <p id="todayDateDisplay" class="helper-text mono-num" style="margin: 0;"></p>
+                  </div>
+                  <div class="row-wrap">
+                    <button type="button" class="btn btn-sm" onclick="openDeclutterModal()">PM 斷捨離檢核</button>
+                  </div>
+                </div>
+
+                <div class="row-end" style="padding: var(--space-sm); background-color: var(--canvas-subtle); border: var(--hairline-sage);">
+                  <div class="field-group" style="width: 108px;">
+                    <label class="label" for="quickType">符號</label>
+                    <select id="quickType" class="select-field" style="min-height: 40px;">
+                      <option value="task">• 任務</option>
+                      <option value="event">○ 事件</option>
+                      <option value="note">— 備忘</option>
+                    </select>
+                  </div>
+                  <div class="field-group" style="width: 132px;">
+                    <label class="label" for="quickCategory">分類</label>
+                    <select id="quickCategory" class="select-field" style="min-height: 40px;">
+                      <option value="行政/日常">行政/日常</option>
+                      <option value="健康">健康</option>
+                      <option value="烘焙/工作">烘焙/工作</option>
+                      <option value="關係">關係</option>
+                      <option value="個人時間">個人時間</option>
+                    </select>
+                  </div>
+                  <div class="field-group" style="flex: 1; min-width: 180px;">
+                    <label class="label" for="quickText">單筆快速新增</label>
+                    <input id="quickText" class="input-field" style="min-height: 40px;" type="text" placeholder="輸入單筆事項後按 Enter…" onkeydown="if(event.key==='Enter') addSingleBullet()">
+                  </div>
+                  <button type="button" class="btn btn-primary" style="min-height: 40px;" onclick="addSingleBullet()">新增</button>
+                </div>
+
+                <div class="row-between" style="margin-top: var(--space-xs);">
+                  <div id="statusFilterGroup" class="chip-group" role="group" aria-label="狀態篩選">
+                    <button type="button" class="chip-btn active" data-filter="all" onclick="setBulletFilter('all')">全部</button>
+                    <button type="button" class="chip-btn" data-filter="priority" onclick="setBulletFilter('priority')">★ 優先底線</button>
+                    <button type="button" class="chip-btn" data-filter="open" onclick="setBulletFilter('open')">未完成</button>
+                  </div>
+                  <div id="catFilterGroup" class="chip-group" role="group" aria-label="分類篩選">
+                    <button type="button" class="chip-btn active-sage" data-cat="all" onclick="setCategoryFilter('all')">全部分類</button>
+                    <button type="button" class="chip-btn" data-cat="健康" onclick="setCategoryFilter('健康')">健康</button>
+                    <button type="button" class="chip-btn" data-cat="烘焙/工作" onclick="setCategoryFilter('烘焙/工作')">烘焙/工作</button>
+                    <button type="button" class="chip-btn" data-cat="行政/日常" onclick="setCategoryFilter('行政/日常')">行政/日常</button>
+                    <button type="button" class="chip-btn" data-cat="關係" onclick="setCategoryFilter('關係')">關係</button>
+                    <button type="button" class="chip-btn" data-cat="個人時間" onclick="setCategoryFilter('個人時間')">個人時間</button>
+                  </div>
+                </div>
+
+                <div id="lowBatteryBanner" class="panel-tinted row-between" style="display: none; border-left: 3px solid var(--accent);">
+                  <span id="lowBatteryText" style="font-size: 0.875rem; color: var(--ink); font-weight: 500;"></span>
+                  <button type="button" id="peekNonPriorityBtn" class="btn btn-sm" onclick="togglePeekNonPriority()">暫時展開其餘項目</button>
+                </div>
+
+                <div id="bulletListContainer" class="stack-sm"></div>
+              </section>
+            </div>
+
+            <aside class="stack" aria-label="四維平衡與今日統計">
+              <div class="panel stack-sm">
+                <h2 class="section-title"><span class="slash-prefix"></span><strong>四維平衡</strong>分布</h2>
+                <p class="helper-text" style="margin-bottom: 0;">觀察今日精力流向是否過度偏斜，作為調整的參考而非績效考核。</p>
+
+                <div class="balance-track" id="balanceTrack" role="img" aria-label="今日各類別任務比例條"></div>
+                <div class="balance-legend" id="balanceLegend"></div>
+
+                <hr class="divider">
+
+                <div class="card-grid-2">
+                  <div class="panel-tinted" style="padding: var(--space-sm) var(--space-md);">
+                    <div class="label">今日總紀錄</div>
+                    <div id="statTotal" class="mono-num" style="font-size: 1.5rem; font-weight: 600;">0</div>
+                  </div>
+                  <div class="panel-tinted" style="padding: var(--space-sm) var(--space-md);">
+                    <div class="label">已完成 / 已處理</div>
+                    <div id="statDone" class="mono-num" style="font-size: 1.5rem; font-weight: 600; color: var(--positive);">0</div>
+                  </div>
+                  <div class="panel-tinted" style="padding: var(--space-sm) var(--space-md);">
+                    <div class="label">★ 底線未完成</div>
+                    <div id="statPrioOpen" class="mono-num" style="font-size: 1.5rem; font-weight: 600; color: var(--accent);">0</div>
+                  </div>
+                  <div class="panel-tinted" style="padding: var(--space-sm) var(--space-md);">
+                    <div class="label">原則實驗中</div>
+                    <div id="statTestingPrinciples" class="mono-num" style="font-size: 1.5rem; font-weight: 600;">0</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel stack-sm">
+                <h3 class="subhead"><span class="slash-prefix"></span>符號與狀態速查</h3>
+                <div class="stack-sm" style="font-size: 0.84rem; color: var(--on-surface-variant);">
+                  <div><span class="mono-num" style="font-weight: 600; color: var(--ink);">•</span> 任務：需動手執行的小步驟</div>
+                  <div><span class="mono-num" style="font-weight: 600; color: var(--ink);">○</span> 事件：預約、看診、固定時段行程</div>
+                  <div><span class="mono-num" style="font-weight: 600; color: var(--ink);">—</span> 備忘：帶私章、靈感、提醒事項</div>
+                  <div><span class="mono-num" style="font-weight: 600; color: var(--positive);">✕</span> 完成或確認不重要而主動捨棄</div>
+                  <div><span class="mono-num" style="font-weight: 600; color: var(--accent);">&gt;</span> 轉移至明日再評估</div>
+                </div>
+                <button type="button" class="btn btn-sage" style="margin-top: var(--space-xs);" onclick="switchTab('reflection')">前往每日反思與阻力拆解 //</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: REFLECTION ==================== -->
+      <section id="panel-reflection" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-reflection">
+        <div class="page-grid">
+          <div class="panel stack-md">
+            <div class="row-between">
+              <div>
+                <h2 class="section-title"><span class="slash-prefix"></span><strong>每日反思</strong>與阻力拆解</h2>
+                <p class="helper-text" style="margin-bottom: 0;">只記錄客觀事實與可調整的流程，不做自我批判。</p>
+              </div>
+              <div class="chip-group" role="group" aria-label="反思提問模式">
+                <button type="button" id="refModeNormalBtn" class="chip-btn active" onclick="setReflectionMode('normal')">一般推進模式</button>
+                <button type="button" id="refModeLowBtn" class="chip-btn" onclick="setReflectionMode('low')">低谷／高壓止損模式</button>
+              </div>
+            </div>
+
+            <div id="refNormalFields" class="stack-md">
+              <div class="field-group">
+                <label class="label" for="refProgress">01 // 今天真正推進了什麼？（哪個行動帶來實質進展，即使很小）</label>
+                <textarea id="refProgress" class="textarea-field" rows="2" placeholder="例如：完成桃總榮回診、把國稅局要用的私章先放進包包…"></textarea>
+              </div>
+              <div class="field-group">
+                <label class="label" for="refDrop">02 // 哪些事情其實不用做，或今天可以先放手？</label>
+                <textarea id="refDrop" class="textarea-field" rows="2" placeholder="例如：把非緊急的整理任務延後到體力充沛時…"></textarea>
+              </div>
+              <div class="field-group">
+                <label class="label" for="refNextNormal">03 // 明天第一步最具體、阻力最小的動作是什麼？</label>
+                <input id="refNextNormal" class="input-field" type="text" placeholder="例如：起床喝水後先烤一盤基礎吐司 / 打開筆記本確認 1 件事">
+              </div>
+            </div>
+
+            <div id="refLowFields" class="stack-md" style="display: none;">
+              <div class="panel-tinted" style="border-left: 3px solid var(--accent);">
+                <div style="font-weight: 600; font-size: 0.9rem; color: var(--accent);">低谷／高壓止損模式（僅 3 題，先照顧身體與止損）</div>
+              </div>
+              <div class="field-group">
+                <label class="label" for="refBodyTension">01 // 此刻身體哪裡緊繃？</label>
+                <input id="refBodyTension" class="input-field" type="text" placeholder="例如：肩頸僵硬、眼壓高、胸口悶、胃緊…">
+              </div>
+              <div class="field-group">
+                <label class="label" for="refLetGo">02 // 哪件事可以先放掉？</label>
+                <input id="refLetGo" class="input-field" type="text" placeholder="例如：今天先不做完美整理，取消非必要跑腿…">
+              </div>
+              <div class="field-group">
+                <label class="label" for="refBottomLine">03 // 明天只需守住哪 1 件底線？</label>
+                <input id="refBottomLine" class="input-field" type="text" placeholder="例如：按時吃藥與準時就寢 / 只完成看診這一件事">
+              </div>
+            </div>
+
+            <hr class="divider">
+
+            <div class="stack-md">
+              <h3 class="subhead"><span class="slash-prefix"></span>阻力與習慣暗示（CUE）拆解</h3>
+
+              <div class="field-group">
+                <label class="label" for="refFriction">遇到的卡點或拖延阻力（描述客觀事件）</label>
+                <input id="refFriction" class="input-field" type="text" placeholder="例如：下午出門前找不到東西而整個卡住不想動…">
+              </div>
+
+              <div class="field-group">
+                <span class="label">可控性判斷（區分流程問題與不可控限制）</span>
+                <div id="controllabilityGroup" class="chip-group" role="group" aria-label="可控性二選一">
+                  <button type="button" class="chip-btn active" data-ctrl="可控流程問題" onclick="selectControllability('可控流程問題')">[可控流程問題]</button>
+                  <button type="button" class="chip-btn" data-ctrl="不可控外因 / 身體限制" onclick="selectControllability('不可控外因 / 身體限制')">[不可控外因 / 身體限制]</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="label">習慣暗示（CUE）快選標籤（可複選）</span>
+                <div id="cueTagGroup" class="chip-group" role="group" aria-label="習慣暗示標籤">
+                  <button type="button" class="chip-btn" data-cue="情緒低落" onclick="toggleCueTag('情緒低落')">情緒低落</button>
+                  <button type="button" class="chip-btn" data-cue="腦霧疲憊" onclick="toggleCueTag('腦霧疲憊')">腦霧疲憊</button>
+                  <button type="button" class="chip-btn" data-cue="卡在完美主義" onclick="toggleCueTag('卡在完美主義')">卡在完美主義</button>
+                  <button type="button" class="chip-btn" data-cue="特定時段" onclick="toggleCueTag('特定時段')">特定時段</button>
+                </div>
+              </div>
+
+              <div class="card-grid-2">
+                <div class="field-group">
+                  <label class="label" for="refIfInput">如果（IF 觸發情境 / 暗示）</label>
+                  <input id="refIfInput" class="input-field" type="text" placeholder="例：出門跑辦事超過 2 個地點且腦霧 ≥ 4">
+                </div>
+                <div class="field-group">
+                  <label class="label" for="refThenInput">就（THEN 低阻力替代微行動）</label>
+                  <input id="refThenInput" class="input-field" type="text" placeholder="例：先只去最重要 1 處，其餘拆到隔天">
+                </div>
+              </div>
+
+              <div class="row-wrap">
+                <label class="row-wrap" style="cursor: pointer; font-size: 0.875rem;">
+                  <input type="checkbox" id="alsoSavePrinciple" checked>
+                  <span>同時將此 If-Then 策略存入「原則實驗室」（狀態：實驗中）</span>
+                </label>
+              </div>
+
+              <div class="row-wrap">
+                <button type="button" class="btn btn-primary" onclick="saveReflectionEntry()">儲存今日反思</button>
+                <button type="button" class="btn" onclick="switchTab('vault')">前往 Vault 打包給 AI 檢視</button>
+                <span id="reflectionSaveMsg" class="inline-msg" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="panel stack-sm">
+            <h3 class="subhead"><span class="slash-prefix"></span>近期反思紀錄</h3>
+            <p class="helper-text" style="margin-bottom: 0;">檢視自己在不同生理基線下的阻力規律，不帶評斷。</p>
+            <div id="recentReflectionList" class="stack-sm"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PRINCIPLES ==================== -->
+      <section id="panel-principles" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-principles">
+        <div class="page-grid">
+          <div class="panel stack-md">
+            <div class="row-between">
+              <div>
+                <h2 class="section-title"><span class="slash-prefix"></span><strong>原則實驗室</strong>（PDCA 因果策略庫）</h2>
+                <p class="helper-text" style="margin-bottom: 0;">所有原則都是可測試、可修正的「實驗假設」，用命中次數驗證是否真的適合自己。</p>
+              </div>
+            </div>
+
+            <div class="row-between">
+              <div id="pdcaFilterGroup" class="chip-group" role="group" aria-label="PDCA 狀態篩選">
+                <button type="button" class="chip-btn active" data-pdca="all" onclick="setPdcaFilter('all')">全部</button>
+                <button type="button" class="chip-btn" data-pdca="testing" onclick="setPdcaFilter('testing')">實驗中</button>
+                <button type="button" class="chip-btn" data-pdca="kept" onclick="setPdcaFilter('kept')">有效保留</button>
+                <button type="button" class="chip-btn" data-pdca="revise" onclick="setPdcaFilter('revise')">需修正</button>
+              </div>
+              <div class="field-group" style="width: 210px;">
+                <label class="label" for="principleSearch" style="position: absolute; width: 1px; height: 1px; overflow: hidden;">搜尋原則</label>
+                <input id="principleSearch" class="input-field" style="min-height: 38px;" type="text" placeholder="搜尋情境或原則…" oninput="renderPrinciples()">
+              </div>
+            </div>
+
+            <div id="principleListContainer" class="stack-sm"></div>
+          </div>
+
+          <aside class="panel stack-md">
+            <div>
+              <h3 class="subhead"><span class="slash-prefix"></span>新增客觀因果策略</h3>
+              <p class="helper-text">去道德化原則格式：不寫「我應該更努力」，只寫「當 X 訊號出現，執行 Y 微行動」。</p>
+            </div>
+
+            <div class="field-group">
+              <label class="label" for="newPrincipleContext">觸發情境 / 因果觀察（如果 IF…）</label>
+              <input id="newPrincipleContext" class="input-field" type="text" placeholder="例如：腦霧評分 ≥ 4 或剛睡醒覺得卡頓時">
+            </div>
+
+            <div class="field-group">
+              <label class="label" for="newPrincipleAction">客觀替代策略（就 THEN…）</label>
+              <textarea id="newPrincipleAction" class="textarea-field" rows="3" placeholder="例如：打開「低電量保護模式」，把非 ★ 項目折疊，先做 3 分鐘慢呼吸再選 1 件事。"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label class="label" for="newPrincipleStatus">初始 PDCA 實驗狀態</label>
+              <select id="newPrincipleStatus" class="select-field">
+                <option value="testing">實驗中</option>
+                <option value="kept">有效保留</option>
+                <option value="revise">需修正</option>
+              </select>
+            </div>
+
+            <div class="row-wrap">
+              <button type="button" class="btn btn-primary" onclick="addPrincipleManual()">加入原則實驗室</button>
+              <button type="button" class="btn btn-sm" onclick="loadStarterPrinciples()">載入低耗保護範本</button>
+            </div>
+            <div id="principleFormMsg" class="inline-msg" aria-live="polite"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: VAULT & AI PACKER ==================== -->
+      <section id="panel-vault" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-vault">
+        <div class="page-grid">
+          <div class="panel stack-md">
+            <div>
+              <h2 class="section-title"><span class="slash-prefix"></span><strong>AI 協作指令</strong>打包器</h2>
+              <p class="helper-text">自動帶入今日生理基線、未完成項目、最新反思可控性，並強制加上「低認知負荷、區分可控與不可控、不說教」負面約束。</p>
+            </div>
+
+            <div class="field-group">
+              <span class="label">選擇協作情境</span>
+              <div id="aiPackModeGroup" class="chip-group" role="group" aria-label="AI 協作模式">
+                <button type="button" class="chip-btn active" data-aimode="evening" onclick="setAiPackMode('evening')">晚間覆盤與斷捨離</button>
+                <button type="button" class="chip-btn" data-aimode="friction" onclick="setAiPackMode('friction')">阻力拆解與 If-Then 實驗</button>
+                <button type="button" class="chip-btn" data-aimode="low_energy" onclick="setAiPackMode('low_energy')">低電量日極簡重整</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="label" for="aiPackTextarea">自動組裝的完整指令（可直接複製貼給外部 AI）</label>
+              <textarea id="aiPackTextarea" class="textarea-field" rows="13" style="font-family: var(--font-mono); font-size: 0.8125rem;"></textarea>
+            </div>
+
+            <div class="row-wrap">
+              <button type="button" class="btn btn-primary" onclick="copyAiPackPrompt()">一鍵複製 AI 協作指令</button>
+              <button type="button" class="btn" onclick="refreshAiPackPrompt()">重新抓取最新狀態</button>
+              <span id="aiPackCopyMsg" class="inline-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="panel-tinted stack-sm">
+              <div class="label" style="margin: 0;">外部 AI 純網址（沙盒環境禁止自動彈窗，請複製後於瀏覽器分頁開啟）</div>
+              <div class="row-between">
+                <span id="geminiUrlText" class="url-box">https://gemini.google.com/app</span>
+                <button type="button" class="btn btn-sm" onclick="copyGeminiUrl()">複製網址</button>
+              </div>
+              <span id="geminiUrlMsg" class="inline-msg" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="panel stack-md">
+              <div>
+                <h3 class="subhead"><span class="slash-prefix"></span>個人雲端與 JSON 備份（VAULT）</h3>
+                <p class="helper-text">登入個人 Google 雲端後會自動讀寫專屬隱藏檔 <code>mindos-vault.json</code>；也可隨時匯出／匯入離線 JSON。</p>
+              </div>
+
+              <div class="row-wrap">
+                <button type="button" class="btn btn-sage" onclick="openCloudConfigModal()">雲端 Client ID / 加密設定</button>
+                <button type="button" class="btn btn-primary" onclick="exportBackupJson()">匯出 JSON 備份檔</button>
+                <label class="btn" style="cursor: pointer;">
+                  匯入 JSON 檔案
+                  <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;" onchange="handleImportFile(this)">
+                </label>
+              </div>
+
+              <div class="field-group">
+                <label class="label" for="jsonPasteInput">或直接貼上 JSON 備份文字還原</label>
+                <textarea id="jsonPasteInput" class="textarea-field" rows="3" placeholder="貼上先前匯出的 JSON 備份內容…"></textarea>
+                <div class="row-wrap">
+                  <button type="button" class="btn btn-sm" onclick="importFromJsonText()">從貼上內容還原</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="resetAllData(this)">重設全部資料</button>
+                </div>
+              </div>
+              <div id="vaultStatusMsg" class="inline-msg" aria-live="polite"></div>
+            </div>
+
+            <div class="panel stack-sm">
+              <h3 class="subhead"><span class="slash-prefix"></span>系統與雲端同步概覽</h3>
+              <div id="vaultSummary" class="stack-sm" style="font-size: 0.875rem; color: var(--on-surface-variant);"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: CLOUD & ENCRYPTION CONFIG ==================== -->
+  <div id="cloudConfigModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cloudConfigTitle" onclick="if(event.target===this) closeCloudConfigModal()">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <div>
+          <h2 id="cloudConfigTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>個人雲端</strong>與端對端加密設定</h2>
+          <p class="helper-text" style="margin: var(--space-xs) 0 0;">你的資料只存在你自己的 Google Drive <code>appDataFolder</code>。</p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeCloudConfigModal()">關閉</button>
+      </div>
+
+      <div class="field-group">
+        <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID</label>
+        <input id="cfgClientIdInput" class="input-field mono-num" type="text" placeholder="xxxxxx.apps.googleusercontent.com">
+        <span class="helper-text" style="margin: 0;">僅用於向 Google 要求你自己的 <code>drive.appdata</code> 權限，不會送往第三方伺服器。</span>
+      </div>
+
+      <div class="field-group">
+        <label class="label" for="cfgPassphraseInput">端對端加密密碼（選填，AES-GCM 256-bit）</label>
+        <input id="cfgPassphraseInput" class="input-field" type="password" placeholder="留空則以明文 JSON 存於個人雲端；填寫則上傳前先加密">
+        <span class="helper-text" style="margin: 0;">若設定密碼，跨裝置登入後需輸入同一組密碼才能解密還原；密碼僅保留在目前分頁記憶體中。</span>
+      </div>
+
+      <div class="row-wrap">
+        <button type="button" class="btn btn-primary" onclick="saveCloudConfig()">儲存設定</button>
+        <button type="button" class="btn" onclick="clearSavedClientId()">清除已存 Client ID</button>
+        <span id="cloudConfigMsg" class="inline-msg" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 3分鐘重置 ==================== -->
+  <div id="breathModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="breathModalTitle" onclick="if(event.target===this) closeBreathModal()">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <div>
+          <h2 id="breathModalTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>3分鐘重置</strong> · 慢呼吸與回血</h2>
+          <p class="helper-text" style="margin: var(--space-xs) 0 0;">每分鐘約 5–6 次（吸氣 4 秒 / 吐氣 6 秒），幫助神經系統降速。</p>
+        </div>
+        <button type="button" class="btn btn-sm" aria-label="關閉 3 分鐘重置視窗" onclick="closeBreathModal()">關閉</button>
+      </div>
+
+      <div class="breath-stage">
+        <div class="breath-circle-wrap">
+          <div class="breath-ring-outer" aria-hidden="true"></div>
+          <div id="breathOrb" class="breath-orb" aria-hidden="true"></div>
+        </div>
+        <div id="breathPhaseText" class="breath-phase-label">準備就緒</div>
+        <div id="breathCountdownText" class="breath-sub">吸氣 4 秒 · 吐氣 6 秒</div>
+        <div id="breathTotalTimer" class="breath-sub" style="margin-top: var(--space-sm);">剩餘時間 03:00 · 第 0 / 18 循環</div>
+        <div class="row-wrap" style="margin-top: var(--space-md); justify-content: center;">
+          <button type="button" id="breathStartBtn" class="btn btn-primary" onclick="toggleBreathing()">開始 3 分鐘呼吸</button>
+          <button type="button" class="btn" onclick="resetBreathing()">重設時間</button>
+        </div>
+      </div>
+
+      <div class="stack-sm">
+        <h3 class="subhead"><span class="slash-prefix"></span>個人有效回血清單（勾選此刻願意做的 1 件小事）</h3>
+        <div id="recoveryListContainer" class="stack-sm"></div>
+        <div class="row-end" style="margin-top: var(--space-xs);">
+          <div class="field-group" style="flex: 1;">
+            <label class="label" for="newRecoveryInput">新增個人回血項目</label>
+            <input id="newRecoveryInput" class="input-field" style="min-height: 40px;" type="text" placeholder="例如：泡一杯溫熱無咖啡因茶" onkeydown="if(event.key==='Enter') addRecoveryItem()">
+          </div>
+          <button type="button" class="btn" style="min-height: 40px;" onclick="addRecoveryItem()">新增</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PM 斷捨離檢核 ==================== -->
+  <div id="declutterModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="declutterModalTitle" onclick="if(event.target===this) closeDeclutterModal()">
+    <div class="modal-card stack-md">
+      <div class="row-between">
+        <div>
+          <h2 id="declutterModalTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>PM 斷捨離檢核</strong></h2>
+          <p class="helper-text" style="margin: var(--space-xs) 0 0;">未完成不代表失敗。逐一決定「轉移明天」或「確認不重要並捨棄」，無罪惡感結束今天。</p>
+        </div>
+        <button type="button" class="btn btn-sm" aria-label="關閉斷捨離檢核視窗" onclick="closeDeclutterModal()">關閉</button>
+      </div>
+
+      <div id="declutterListContainer" class="stack-sm"></div>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const DEFAULT_CLIENT_ID = `YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com`;
+    const DRIVE_FILE_NAME = `mindos-vault.json`;
+    const DRIVE_SCOPE = `https://www.googleapis.com/auth/drive.appdata`;
+    const LOCAL_CACHE_KEY = `mindos_v07_local_cache`;
+    const CLIENT_ID_STORAGE_KEY = `mindos_v07_google_client_id`;
+
+    const DEFAULT_STATE = {
+      updatedAt: ``,
+      northStar: ``,
+      lowBatteryMode: false,
+      peekNonPriority: false,
+      baseline: { energy: 3, fog: 2, sleep: 3 },
+      bulletFilter: `all`,
+      categoryFilter: `all`,
+      bullets: [],
+      recoveryItems: [
+        { id: `rec-1`, text: `拆修電子產品`, checked: false },
+        { id: `rec-2`, text: `聽音樂`, checked: false },
+        { id: `rec-3`, text: `散步`, checked: false },
+        { id: `rec-4`, text: `平躺閉眼`, checked: false }
+      ],
+      reflections: [],
+      reflectionDraft: {
+        mode: `normal`,
+        controllability: `可控流程問題`,
+        cues: []
+      },
+      principles: [],
+      pdcaFilter: `all`,
+      aiPackMode: `evening`
+    };
+
+    let appState = cloneDefaultState();
+    let parsedPreviewItems = [];
+    let speechRec = null;
+    let isListening = false;
+    let breathTimerId = null;
+    let breathRunning = false;
+    let breathSecondsLeft = 180;
+    let breathCycleElapsed = 0;
+
+    // Cloud & Encryption runtime state
+    let tokenClient = null;
+    let driveAccessToken = ``;
+    let driveUserEmail = ``;
+    let driveFileId = ``;
+    let lastSyncedAt = ``;
+    let encryptionPassphrase = ``;
+    let cloudSyncTimer = null;
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function mergeState(saved) {
+      const base = cloneDefaultState();
+      if (!saved || typeof saved !== `object`) return base;
+      const merged = Object.assign({}, base, saved);
+      merged.baseline = Object.assign({}, base.baseline, saved.baseline || {});
+      merged.reflectionDraft = Object.assign({}, base.reflectionDraft, saved.reflectionDraft || {});
+      if (!Array.isArray(merged.bullets)) merged.bullets = [];
+      if (!Array.isArray(merged.recoveryItems) || merged.recoveryItems.length === 0) {
+        merged.recoveryItems = base.recoveryItems;
+      }
+      if (!Array.isArray(merged.reflections)) merged.reflections = [];
+      if (!Array.isArray(merged.principles)) merged.principles = [];
+      if (!Array.isArray(merged.reflectionDraft.cues)) merged.reflectionDraft.cues = [];
+      return merged;
+    }
+
+    function getActiveClientId() {
+      try {
+        const custom = localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+        if (custom && custom.trim()) return custom.trim();
+      } catch (e) {}
+      return DEFAULT_CLIENT_ID;
+    }
+
+    function writeLocalCache(stateObj) {
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(stateObj));
+      } catch (e) {}
+    }
+
+    function readLocalCache() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /* ==================== WEB CRYPTO AES-GCM ENCRYPTION ==================== */
+    async function deriveAesKey(passphrase, saltBytes) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        `raw`,
+        enc.encode(passphrase),
+        `PBKDF2`,
+        false,
+        [`deriveKey`]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: `PBKDF2`,
+          salt: saltBytes,
+          iterations: 150000,
+          hash: `SHA-256`
+        },
+        keyMaterial,
+        { name: `AES-GCM`, length: 256 },
+        false,
+        [`encrypt`, `decrypt`]
+      );
+    }
+
+    async function encodePayloadForCloud(stateObj) {
+      const jsonStr = JSON.stringify(stateObj);
+      if (!encryptionPassphrase) {
+        return jsonStr;
+      }
+      const enc = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(encryptionPassphrase, salt);
+      const cipherBuf = await crypto.subtle.encrypt(
+        { name: `AES-GCM`, iv: iv },
+        key,
+        enc.encode(jsonStr)
+      );
+      const toB64 = function(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = ``;
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      };
+      return JSON.stringify({
+        __mindos_encrypted__: true,
+        v: 1,
+        salt: toB64(salt),
+        iv: toB64(iv),
+        ct: toB64(cipherBuf)
+      });
+    }
+
+    async function decodePayloadFromCloud(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (parsed && parsed.__mindos_encrypted__ === true) {
+        if (!encryptionPassphrase) {
+          throw new Error(`雲端檔案已加密，請先在「雲端 Client ID / 加密設定」輸入加密密碼再同步。`);
+        }
+        const fromB64 = function(b64) {
+          const bin = atob(b64);
+          const out = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          return out;
+        };
+        const salt = fromB64(parsed.salt);
+        const iv = fromB64(parsed.iv);
+        const ct = fromB64(parsed.ct);
+        const key = await deriveAesKey(encryptionPassphrase, salt);
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: `AES-GCM`, iv: iv },
+          key,
+          ct
+        );
+        const dec = new TextDecoder();
+        return JSON.parse(dec.decode(plainBuf));
+      }
+      return parsed;
+    }
+
+    /* ==================== GOOGLE DRIVE APPDATA SYNC ==================== */
+    function updateCloudHeaderUI() {
+      const badge = document.getElementById(`saveStatus`);
+      const bar = document.getElementById(`cloudStatusBar`);
+      const accText = document.getElementById(`cloudAccountText`);
+      const authBtn = document.getElementById(`cloudAuthBtn`);
+      const syncBtn = document.getElementById(`cloudSyncBtn`);
+      const signOutBtn = document.getElementById(`cloudSignOutBtn`);
+
+      if (driveAccessToken) {
+        if (bar) {
+          bar.classList.remove(`is-disconnected`);
+          bar.classList.add(`is-connected`);
+        }
+        if (accText) {
+          accText.textContent = `已連線個人雲端（${driveUserEmail || `Google Drive appDataFolder`}）· ${encryptionPassphrase ? `AES-GCM 加密啟用` : `明文 JSON`}${lastSyncedAt ? ` · 上次同步 ${lastSyncedAt}` : ``}`;
+        }
+        if (authBtn) authBtn.textContent = `重新驗證雲端`;
+        if (syncBtn) syncBtn.disabled = false;
+        if (signOutBtn) signOutBtn.style.display = `inline-flex`;
+        if (badge && !badge.classList.contains(`is-synced`)) {
+          badge.classList.remove(`is-locked`);
+          badge.classList.add(`is-synced`);
+          badge.textContent = `CLOUD // 已連線`;
+        }
+      } else {
+        if (bar) {
+          bar.classList.remove(`is-connected`);
+          bar.classList.add(`is-disconnected`);
+        }
+        if (accText) {
+          accText.textContent = `尚未登入個人雲端（目前僅操作本機工作區；登入後可跨裝置同步至你自己的 Google Drive）`;
+        }
+        if (authBtn) authBtn.textContent = `登入個人雲端`;
+        if (syncBtn) syncBtn.disabled = true;
+        if (signOutBtn) signOutBtn.style.display = `none`;
+        if (badge) {
+          badge.classList.remove(`is-synced`);
+          badge.classList.add(`is-locked`);
+          badge.textContent = `LOCAL // 未登入雲端`;
+        }
+      }
+    }
+
+    function openCloudConfigModal() {
+      const cidInput = document.getElementById(`cfgClientIdInput`);
+      const passInput = document.getElementById(`cfgPassphraseInput`);
+      if (cidInput) {
+        const cur = getActiveClientId();
+        cidInput.value = cur === DEFAULT_CLIENT_ID ? `` : cur;
+      }
+      if (passInput) passInput.value = encryptionPassphrase || ``;
+      showInlineMsg(`cloudConfigMsg`, ``, false);
+      document.getElementById(`cloudConfigModal`)?.classList.add(`open`);
+    }
+
+    function closeCloudConfigModal() {
+      document.getElementById(`cloudConfigModal`)?.classList.remove(`open`);
+    }
+
+    function saveCloudConfig() {
+      const cidInput = document.getElementById(`cfgClientIdInput`);
+      const passInput = document.getElementById(`cfgPassphraseInput`);
+      const cidVal = cidInput ? cidInput.value.trim() : ``;
+      const passVal = passInput ? passInput.value : ``;
+
+      try {
+        if (cidVal) localStorage.setItem(CLIENT_ID_STORAGE_KEY, cidVal);
+        else localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+      } catch (e) {}
+
+      encryptionPassphrase = passVal;
+      tokenClient = null;
+      updateCloudHeaderUI();
+      renderVaultSummary();
+      showInlineMsg(`cloudConfigMsg`, `已更新雲端設定（加密密碼僅存於目前記憶體）。`, false);
+    }
+
+    function clearSavedClientId() {
+      try { localStorage.removeItem(CLIENT_ID_STORAGE_KEY); } catch (e) {}
+      const cidInput = document.getElementById(`cfgClientIdInput`);
+      if (cidInput) cidInput.value = ``;
+      tokenClient = null;
+      showInlineMsg(`cloudConfigMsg`, `已清除自訂 Client ID。`, false);
+    }
+
+    function handleCloudAuthClick() {
+      const clientId = getActiveClientId();
+      if (!clientId || clientId.indexOf(`YOUR_GOOGLE_OAUTH_CLIENT_ID`) === 0) {
+        openCloudConfigModal();
+        showInlineMsg(`cloudConfigMsg`, `請先填入你的 Google OAuth Web Client ID 再登入。`, true);
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        alert(`尚未載入 Google 登入元件，請確認網路連線或重新整理頁面。`);
+        return;
+      }
+
+      if (!tokenClient) {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: `${DRIVE_SCOPE} email`,
+          callback: async function(tokenResponse) {
+            if (!tokenResponse || !tokenResponse.access_token) {
+              alert(`未取得 Google 雲端授權，請再試一次。`);
+              return;
+            }
+            driveAccessToken = tokenResponse.access_token;
+            await fetchGoogleUserEmail();
+            updateCloudHeaderUI();
+            await pullFromGoogleDrive(true);
+          }
+        });
+      }
+
+      tokenClient.requestAccessToken({ prompt: driveAccessToken ? `` : `consent` });
+    }
+
+    async function fetchGoogleUserEmail() {
+      if (!driveAccessToken) return;
+      try {
+        const res = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo`, {
+          headers: { Authorization: `Bearer ` + driveAccessToken }
+        });
+        if (res.ok) {
+          const info = await res.json();
+          if (info && info.email) driveUserEmail = info.email;
+        }
+      } catch (e) {}
+    }
+
+    async function findOrCreateVaultFileId(createIfMissing) {
+      if (!driveAccessToken) throw new Error(`尚未登入 Google 雲端`);
+      if (driveFileId) return driveFileId;
+
+      const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`);
+      const listRes = await fetch(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)`,
+        { headers: { Authorization: `Bearer ` + driveAccessToken } }
+      );
+      if (!listRes.ok) {
+        throw new Error(`讀取雲端檔案清單失敗（HTTP ${listRes.status}）`);
+      }
+      const listData = await listRes.json();
+      if (listData.files && listData.files.length > 0) {
+        driveFileId = listData.files[0].id;
+        return driveFileId;
+      }
+
+      if (!createIfMissing) return ``;
+
+      const createRes = await fetch(`https://www.googleapis.com/drive/v3/files`, {
+        method: `POST`,
+        headers: {
+          Authorization: `Bearer ` + driveAccessToken,
+          "Content-Type": `application/json`
+        },
+        body: JSON.stringify({
+          name: DRIVE_FILE_NAME,
+          parents: [`appDataFolder`]
+        })
+      });
+      if (!createRes.ok) {
+        throw new Error(`建立雲端專屬檔案失敗（HTTP ${createRes.status}）`);
+      }
+      const created = await createRes.json();
+      driveFileId = created.id;
+      return driveFileId;
+    }
+
+    async function pullFromGoogleDrive(mergeWithLocalIfEmpty) {
+      const badge = document.getElementById(`saveStatus`);
+      if (badge) badge.textContent = `SYNCING // 讀取雲端…`;
+      try {
+        const fileId = await findOrCreateVaultFileId(false);
+        if (!fileId) {
+          if (mergeWithLocalIfEmpty) {
+            await pushToGoogleDrive();
+          }
+          return;
+        }
+        const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: `Bearer ` + driveAccessToken }
+        });
+        if (!dlRes.ok) {
+          throw new Error(`下載雲端資料失敗（HTTP ${dlRes.status}）`);
+        }
+        const rawText = await dlRes.text();
+        if (rawText && rawText.trim()) {
+          const decoded = await decodePayloadFromCloud(rawText.trim());
+          appState = mergeState(decoded);
+          writeLocalCache(appState);
+          renderAllViews();
+        }
+        lastSyncedAt = new Date().toLocaleTimeString(`zh-Hant-TW`, { hour12: false });
+        updateCloudHeaderUI();
+        if (badge) {
+          badge.classList.add(`is-synced`);
+          badge.textContent = `SYNCED // ${lastSyncedAt}`;
+        }
+      } catch (err) {
+        if (badge) {
+          badge.classList.remove(`is-synced`);
+          badge.classList.add(`is-locked`);
+          badge.textContent = `CLOUD ERR // 同步失敗`;
+        }
+        alert(err && err.message ? err.message : `雲端同步發生錯誤`);
+      }
+    }
+
+    async function pushToGoogleDrive() {
+      if (!driveAccessToken) return;
+      const badge = document.getElementById(`saveStatus`);
+      if (badge) badge.textContent = `UPLOADING // 寫入雲端…`;
+      try {
+        appState.updatedAt = new Date().toISOString();
+        const fileId = await findOrCreateVaultFileId(true);
+        const bodyContent = await encodePayloadForCloud(appState);
+        const upRes = await fetch(
+          `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+          {
+            method: `PATCH`,
+            headers: {
+              Authorization: `Bearer ` + driveAccessToken,
+              "Content-Type": `application/json; charset=UTF-8`
+            },
+            body: bodyContent
+          }
+        );
+        if (!upRes.ok) {
+          throw new Error(`寫入雲端失敗（HTTP ${upRes.status}）`);
+        }
+        lastSyncedAt = new Date().toLocaleTimeString(`zh-Hant-TW`, { hour12: false });
+        updateCloudHeaderUI();
+        if (badge) {
+          badge.classList.add(`is-synced`);
+          badge.textContent = `SYNCED // ${lastSyncedAt}`;
+        }
+        renderVaultSummary();
+      } catch (err) {
+        if (badge) {
+          badge.classList.remove(`is-synced`);
+          badge.classList.add(`is-locked`);
+          badge.textContent = `CLOUD ERR // 寫入失敗`;
+        }
+      }
+    }
+
+    async function manualCloudSync() {
+      if (!driveAccessToken) return;
+      await pullFromGoogleDrive(false);
+      await pushToGoogleDrive();
+    }
+
+    function signOutCloud() {
+      if (driveAccessToken && window.google && google.accounts && google.accounts.oauth2) {
+        try { google.accounts.oauth2.revoke(driveAccessToken); } catch (e) {}
+      }
+      driveAccessToken = ``;
+      driveUserEmail = ``;
+      driveFileId = ``;
+      updateCloudHeaderUI();
+      renderVaultSummary();
+    }
+
+    async function persistState(statusText) {
+      appState.updatedAt = new Date().toISOString();
+      writeLocalCache(appState);
+
+      const badge = document.getElementById(`saveStatus`);
+      if (badge) badge.textContent = statusText || `SAVING // 儲存中…`;
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {}
+
+      if (driveAccessToken) {
+        if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(function() {
+          pushToGoogleDrive();
+        }, 700);
+      } else if (badge) {
+        badge.textContent = statusText || `LOCAL SAVED // 本機已存`;
+      }
+    }
+
+    /* ==================== SHARED HELPERS & UI ==================== */
+    function escapeHtml(str) {
+      return String(str || ``).replace(/[&<>"']/g, function(ch) {
+        return { "&": `&amp;`, "<": `&lt;`, ">": `&gt;`, '"': `&quot;`, "'": `&#39;` }[ch];
+      });
+    }
+
+    function showInlineMsg(elId, text, isErr) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = text;
+      if (isErr) el.classList.add(`is-error`);
+      else el.classList.remove(`is-error`);
+    }
+
+    function switchTab(tabId) {
+      const tabs = [`today`, `reflection`, `principles`, `vault`];
+      tabs.forEach(function(id) {
+        const btn = document.getElementById(`tab-btn-` + id);
+        const panel = document.getElementById(`panel-` + id);
+        const active = id === tabId;
+        if (btn) btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        if (panel) {
+          if (active) panel.classList.add(`active`);
+          else panel.classList.remove(`active`);
+        }
+      });
+      if (tabId === `vault`) {
+        refreshAiPackPrompt();
+        renderVaultSummary();
+      }
+    }
+
+    function updateNorthStar(val) {
+      appState.northStar = val;
+      persistState();
+    }
+
+    function toggleLowBattery() {
+      appState.lowBatteryMode = !appState.lowBatteryMode;
+      if (!appState.lowBatteryMode) appState.peekNonPriority = false;
+      persistState();
+      renderLowBatteryUI();
+      renderBullets();
+    }
+
+    function togglePeekNonPriority() {
+      appState.peekNonPriority = !appState.peekNonPriority;
+      persistState();
+      renderLowBatteryUI();
+      renderBullets();
+    }
+
+    function renderLowBatteryUI() {
+      const sw = document.getElementById(`lowBatterySwitch`);
+      const card = document.getElementById(`lowBatteryCard`);
+      if (sw) sw.setAttribute(`aria-checked`, appState.lowBatteryMode ? `true` : `false`);
+      if (card) {
+        if (appState.lowBatteryMode) card.classList.add(`is-on`);
+        else card.classList.remove(`is-on`);
+      }
+    }
+
+    function setBaseline(key, val) {
+      appState.baseline[key] = val;
+      persistState();
+      renderBaselineControls();
+    }
+
+    function renderBaselineControls() {
+      const energyLabels = [`1 耗盡`, `2 偏低`, `3 持平`, `4 穩定`, `5 充沛`];
+      const fogLabels = [`1 清明`, `2 輕微`, `3 混濁`, `4 嚴重`, `5 當機`];
+      const sleepLabels = [`1 極差`, `2 淺眠`, `3 尚可`, `4 充足`, `5 深沉`];
+
+      renderChipScoreGroup(`energyGroup`, `energy`, energyLabels, appState.baseline.energy);
+      renderChipScoreGroup(`fogGroup`, `fog`, fogLabels, appState.baseline.fog);
+      renderChipScoreGroup(`sleepGroup`, `sleep`, sleepLabels, appState.baseline.sleep);
+
+      const hint = document.getElementById(`baselineHint`);
+      if (hint) {
+        if (appState.baseline.energy <= 2 || appState.baseline.fog >= 4) {
+          hint.textContent = `LOW-BATTERY SIGNAL // 建議開啟低電量保護模式，只守住 ★ 底線`;
+        } else {
+          hint.textContent = `E:${appState.baseline.energy}/5 · F:${appState.baseline.fog}/5 · S:${appState.baseline.sleep}/5`;
+        }
+      }
+    }
+
+    function renderChipScoreGroup(containerId, key, labels, currentVal) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = labels.map(function(lbl, idx) {
+        const val = idx + 1;
+        const active = Number(currentVal) === val ? `active` : ``;
+        return `<button type="button" class="chip-btn ${active}" onclick="setBaseline('${key}', ${val})">${escapeHtml(lbl)}</button>`;
+      }).join(``);
+    }
+
+    /* ==================== VOICE & PARSER ==================== */
+    function loadVoiceExample() {
+      const input = document.getElementById(`voiceTextInput`);
+      if (!input) return;
+      input.value = `今天要看桃總榮精神科、做麵包、跑國稅局帶私章、跑農會、買紙箱`;
+      showInlineMsg(`voiceStatusMsg`, `已填入範例口語，請點擊「智慧拆解為子彈筆記」試看分類結果。`, false);
+    }
+
+    function toggleSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showInlineMsg(`voiceStatusMsg`, `目前瀏覽器或預覽環境未開放 Web Speech 語音辨識介面，請直接打字輸入或使用「貼上 AI 結果批次匯入」。`, true);
+        return;
+      }
+      if (isListening && speechRec) {
+        speechRec.stop();
+        return;
+      }
+      try {
+        speechRec = new SpeechRec();
+        speechRec.lang = `zh-TW`;
+        speechRec.continuous = true;
+        speechRec.interimResults = true;
+        const input = document.getElementById(`voiceTextInput`);
+        const baseText = input && input.value.trim() ? input.value.trim() + `、` : ``;
+        let finalTranscript = ``;
+
+        speechRec.onstart = function() {
+          isListening = true;
+          updateMicBtnUI();
+          showInlineMsg(`voiceStatusMsg`, `正在聆聽（zh-TW）… 請直接口語說出待辦事項`, false);
+        };
+        speechRec.onresult = function(event) {
+          let interim = ``;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const chunk = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += chunk;
+            else interim += chunk;
+          }
+          if (input) input.value = baseText + finalTranscript + interim;
+        };
+        speechRec.onerror = function(event) {
+          isListening = false;
+          updateMicBtnUI();
+          const reason = event && event.error ? event.error : `permission`;
+          showInlineMsg(`voiceStatusMsg`, `麥克風無法啟用（${reason}），請確認權限或改用打字／貼上 AI 結果。`, true);
+        };
+        speechRec.onend = function() {
+          isListening = false;
+          updateMicBtnUI();
+          showInlineMsg(`voiceStatusMsg`, `語音輸入已停止，可按「智慧拆解為子彈筆記」。`, false);
+        };
+        speechRec.start();
+      } catch (err) {
+        isListening = false;
+        updateMicBtnUI();
+        showInlineMsg(`voiceStatusMsg`, `無法啟動麥克風語音辨識，請改以打字輸入。`, true);
+      }
+    }
+
+    function updateMicBtnUI() {
+      const btn = document.getElementById(`micBtn`);
+      const lbl = document.getElementById(`micBtnLabel`);
+      if (btn) {
+        if (isListening) btn.classList.add(`btn-recording`);
+        else btn.classList.remove(`btn-recording`);
+      }
+      if (lbl) lbl.textContent = isListening ? `停止語音錄音` : `開始語音輸入`;
+    }
+
+    function detectCategory(text) {
+      if (/精神科|看診|掛號|醫院|診所|門診|醫生|醫師|藥|桃總榮|復健|心理|牙醫|健康|檢查|運動|散步|睡/.test(text)) return `健康`;
+      if (/麵包|烘焙|麵粉|烤箱|發酵|吐司|工作|專案|簡報|客戶|訂單|出貨|報表|程式|系統/.test(text)) return `烘焙/工作`;
+      if (/家人|爸|媽|朋友|同事|聚會|聚餐|伴侶|打給|傳訊|陪伴|約會/.test(text)) return `關係`;
+      if (/拆修|電子|聽音樂|平躺|閉眼|冥想|閱讀|看書|獨處|休息|散心|發呆/.test(text)) return `個人時間`;
+      return `行政/日常`;
+    }
+
+    function detectSymbolType(text) {
+      if (/^(○|o\s|o|●)/.test(text) || /看診|精神科|門診|醫院|診所|預約|開會|會議|聚餐|約會|上課|面談|掛號|回診/.test(text)) return `event`;
+      if (/^(—|-)/.test(text) || /記得|備忘|提醒|注意|帶私章|要帶|勿忘|發現|領悟|心得/.test(text)) return `note`;
+      return `task`;
+    }
+
+    function cleanLeadText(raw) {
+      return raw
+        .replace(/^[*★•○o—\-]+\s*/, ``)
+        .replace(/^(今天要|今天得|明天要|等一下要|待會要|順便|還有|然後|以及|記得要)\s*/, ``)
+        .trim();
+    }
+
+    function parseVoiceToPreview() {
+      const input = document.getElementById(`voiceTextInput`);
+      const rawText = input ? input.value.trim() : ``;
+      if (!rawText) {
+        showInlineMsg(`voiceStatusMsg`, `請先輸入或語音說出事項，再進行拆解。`, true);
+        return;
+      }
+
+      const rawClauses = rawText
+        .replace(/還有|然後|接著|順便/g, `、`)
+        .split(/[、，,。；;\n]+/)
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+
+      const results = [];
+      rawClauses.forEach(function(clause, idx) {
+        const cleaned = cleanLeadText(clause);
+        if (!cleaned) return;
+        const bringMatch = cleaned.match(/^(.+?)(?:記得|要)?(帶.+)$/);
+        if (bringMatch && bringMatch[1].trim().length >= 2 && bringMatch[2].trim().length >= 2) {
+          const mainPart = bringMatch[1].trim();
+          const memoPart = bringMatch[2].trim();
+          const cat = detectCategory(mainPart);
+          results.push({ id: Date.now() + idx * 10, type: detectSymbolType(mainPart), category: cat, text: mainPart, priority: detectSymbolType(mainPart) === `event` });
+          results.push({ id: Date.now() + idx * 10 + 1, type: `note`, category: cat, text: `${mainPart}備忘：${memoPart}`, priority: false });
+        } else {
+          const type = detectSymbolType(cleaned);
+          const cat = detectCategory(cleaned);
+          results.push({ id: Date.now() + idx * 10, type: type, category: cat, text: cleaned, priority: type === `event` });
+        }
+      });
+
+      parsedPreviewItems = results;
+      renderParsePreview();
+      showInlineMsg(`voiceStatusMsg`, `已拆解出 ${results.length} 筆子彈項目，確認後即可匯入。`, false);
+    }
+
+    function parseAiPasteToPreview() {
+      const ta = document.getElementById(`aiPasteInput`);
+      const raw = ta ? ta.value.trim() : ``;
+      if (!raw) {
+        showInlineMsg(`voiceStatusMsg`, `請先貼上外部 AI 回傳的文字內容。`, true);
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      const validCats = [`健康`, `烘焙/工作`, `行政/日常`, `關係`, `個人時間`];
+      const results = [];
+
+      lines.forEach(function(line, idx) {
+        let type = `task`;
+        let priority = false;
+        let text = line;
+        if (/[★*]/.test(text.slice(0, 4))) {
+          priority = true;
+          text = text.replace(/^[*★]\s*/, ``);
+        }
+        if (/^[○oO]\s*/.test(text)) { type = `event`; text = text.replace(/^[○oO]\s*/, ``); }
+        else if (/^[—\-]\s*/.test(text)) { type = `note`; text = text.replace(/^[—\-]\s*/, ``); }
+        else if (/^[•·]\s*/.test(text)) { type = `task`; text = text.replace(/^[•·]\s*/, ``); }
+
+        let category = ``;
+        const catMatch = text.match(/^\[([^\]]+)\]\s*(.*)$/);
+        if (catMatch) {
+          const maybeCat = catMatch[1].trim();
+          if (validCats.indexOf(maybeCat) !== -1) category = maybeCat;
+          text = catMatch[2].trim();
+        }
+        if (!category) category = detectCategory(text);
+        if (text) {
+          results.push({ id: Date.now() + idx * 10, type: type, category: category, text: text, priority: priority || type === `event` });
+        }
+      });
+
+      parsedPreviewItems = results;
+      renderParsePreview();
+      toggleAiPasteBox(false);
+      showInlineMsg(`voiceStatusMsg`, `已從貼上內容解析出 ${results.length} 筆項目，請確認後匯入。`, false);
+    }
+
+    function renderParsePreview() {
+      const box = document.getElementById(`parsePreviewBox`);
+      const list = document.getElementById(`parsePreviewList`);
+      if (!box || !list) return;
+      if (parsedPreviewItems.length === 0) {
+        box.style.display = `none`;
+        list.innerHTML = ``;
+        return;
+      }
+      box.style.display = `flex`;
+      const cats = [`健康`, `烘焙/工作`, `行政/日常`, `關係`, `個人時間`];
+      list.innerHTML = parsedPreviewItems.map(function(item, idx) {
+        const catOptions = cats.map(function(c) {
+          return `<option value="${c}" ${item.category === c ? `selected` : ``}>${c}</option>`;
+        }).join(``);
+        return `
+          <div class="preview-row">
+            <select class="select-field" aria-label="預覽項目符號" onchange="updatePreviewField(${idx}, 'type', this.value)">
+              <option value="task" ${item.type === `task` ? `selected` : ``}>• 任務</option>
+              <option value="event" ${item.type === `event` ? `selected` : ``}>○ 事件</option>
+              <option value="note" ${item.type === `note` ? `selected` : ``}>— 備忘</option>
+            </select>
+            <input class="input-field" type="text" aria-label="預覽項目文字" value="${escapeHtml(item.text)}" oninput="updatePreviewField(${idx}, 'text', this.value)">
+            <select class="select-field" aria-label="預覽項目分類" onchange="updatePreviewField(${idx}, 'category', this.value)">${catOptions}</select>
+            <button type="button" class="star-btn ${item.priority ? `is-starred` : ``}" aria-label="切換優先底線" onclick="togglePreviewStar(${idx})">${item.priority ? `★` : `☆`}</button>
+            <button type="button" class="btn btn-sm" aria-label="移除預覽項目" onclick="removePreviewItem(${idx})">移除</button>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function updatePreviewField(idx, field, val) {
+      if (parsedPreviewItems[idx]) parsedPreviewItems[idx][field] = val;
+    }
+    function togglePreviewStar(idx) {
+      if (!parsedPreviewItems[idx]) return;
+      parsedPreviewItems[idx].priority = !parsedPreviewItems[idx].priority;
+      renderParsePreview();
+    }
+    function removePreviewItem(idx) {
+      parsedPreviewItems.splice(idx, 1);
+      renderParsePreview();
+    }
+    function clearParsePreview() {
+      parsedPreviewItems = [];
+      renderParsePreview();
+    }
+
+    function commitPreviewBullets() {
+      if (parsedPreviewItems.length === 0) return;
+      const valid = parsedPreviewItems.filter(function(p) { return p.text && p.text.trim(); });
+      for (let i = valid.length - 1; i >= 0; i--) {
+        const item = valid[i];
+        appState.bullets.unshift({
+          id: item.id,
+          type: item.type,
+          category: item.category,
+          text: item.text.trim(),
+          priority: Boolean(item.priority),
+          state: `open`,
+          createdAt: new Date().toISOString()
+        });
+      }
+      parsedPreviewItems = [];
+      const voiceInput = document.getElementById(`voiceTextInput`);
+      if (voiceInput) voiceInput.value = ``;
+      renderParsePreview();
+      persistState();
+      renderBullets();
+      showInlineMsg(`voiceStatusMsg`, `已匯入 ${valid.length} 筆至今日子彈清單。`, false);
+    }
+
+    function toggleAiPasteBox(forceOpen) {
+      const box = document.getElementById(`aiPasteBox`);
+      if (!box) return;
+      if (typeof forceOpen === `boolean`) box.style.display = forceOpen ? `flex` : `none`;
+      else box.style.display = box.style.display === `none` ? `flex` : `none`;
+    }
+
+    async function copyForAiParse() {
+      const input = document.getElementById(`voiceTextInput`);
+      const text = input ? input.value.trim() : ``;
+      const prompt = [
+        `請將以下口語或雜亂待辦事項，拆解為簡潔的繁體中文子彈筆記，每行一條，不要說教或額外評論。`,
+        `請嚴格使用以下格式輸出（只輸出清單行）：`,
+        `符號 [分類] 事項內容`,
+        `符號僅限：○（看診/預約/行程事件）、•（一般任務）、—（提醒/攜帶物品備忘）`,
+        `分類僅限：健康、烘焙/工作、行政/日常、關係、個人時間`,
+        ``,
+        `【原始輸入】`,
+        text || `（尚未輸入文字）`
+      ].join(`\n`);
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(prompt);
+          showInlineMsg(`voiceStatusMsg`, `已複製「AI 拆解指令」至剪貼簿。`, false);
+        } else {
+          showInlineMsg(`voiceStatusMsg`, `此環境不支援自動寫入剪貼簿，請手動複製內容。`, true);
+        }
+      } catch (err) {
+        showInlineMsg(`voiceStatusMsg`, `無法自動存取剪貼簿，請檢查瀏覽器權限。`, true);
+      }
+    }
+
+    /* ==================== BULLETS & BALANCE ==================== */
+    function addSingleBullet() {
+      const input = document.getElementById(`quickText`);
+      const typeEl = document.getElementById(`quickType`);
+      const catEl = document.getElementById(`quickCategory`);
+      const text = input ? input.value.trim() : ``;
+      if (!text) return;
+
+      appState.bullets.unshift({
+        id: Date.now(),
+        type: typeEl ? typeEl.value : `task`,
+        category: catEl ? catEl.value : `行政/日常`,
+        text: text,
+        priority: false,
+        state: `open`,
+        createdAt: new Date().toISOString()
+      });
+      if (input) input.value = ``;
+      persistState();
+      renderBullets();
+    }
+
+    function symbolForBullet(b) {
+      if (b.state === `done`) return `✕`;
+      if (b.state === `migrated`) return `>`;
+      if (b.state === `dropped`) return `✕`;
+      if (b.type === `event`) return `○`;
+      if (b.type === `note`) return `—`;
+      return `•`;
+    }
+
+    function toggleBulletDone(id) {
+      const item = appState.bullets.find(function(b) { return b.id === id; });
+      if (!item) return;
+      item.state = item.state === `done` ? `open` : `done`;
+      persistState();
+      renderBullets();
+    }
+
+    function setBulletState(id, nextState) {
+      const item = appState.bullets.find(function(b) { return b.id === id; });
+      if (!item) return;
+      item.state = item.state === nextState ? `open` : nextState;
+      persistState();
+      renderBullets();
+    }
+
+    function toggleBulletPriority(id) {
+      const item = appState.bullets.find(function(b) { return b.id === id; });
+      if (!item) return;
+      item.priority = !item.priority;
+      persistState();
+      renderBullets();
+    }
+
+    function deleteBullet(id) {
+      appState.bullets = appState.bullets.filter(function(b) { return b.id !== id; });
+      persistState();
+      renderBullets();
+    }
+
+    function setBulletFilter(flt) {
+      appState.bulletFilter = flt;
+      persistState();
+      renderBullets();
+    }
+
+    function setCategoryFilter(cat) {
+      appState.categoryFilter = cat;
+      persistState();
+      renderBullets();
+    }
+
+    function renderBullets() {
+      const statusGroup = document.getElementById(`statusFilterGroup`);
+      if (statusGroup) {
+        statusGroup.querySelectorAll(`button`).forEach(function(btn) {
+          if (btn.dataset.filter === appState.bulletFilter) btn.classList.add(`active`);
+          else btn.classList.remove(`active`);
+        });
+      }
+      const catGroup = document.getElementById(`catFilterGroup`);
+      if (catGroup) {
+        catGroup.querySelectorAll(`button`).forEach(function(btn) {
+          if (btn.dataset.cat === appState.categoryFilter) btn.classList.add(`active-sage`);
+          else btn.classList.remove(`active-sage`);
+        });
+      }
+
+      let filtered = appState.bullets.slice();
+      if (appState.bulletFilter === `priority`) filtered = filtered.filter(function(b) { return b.priority; });
+      else if (appState.bulletFilter === `open`) filtered = filtered.filter(function(b) { return b.state === `open`; });
+      if (appState.categoryFilter !== `all`) filtered = filtered.filter(function(b) { return b.category === appState.categoryFilter; });
+
+      const hiddenNonPriority = filtered.filter(function(b) { return !b.priority; });
+      const banner = document.getElementById(`lowBatteryBanner`);
+      const bannerText = document.getElementById(`lowBatteryText`);
+      const peekBtn = document.getElementById(`peekNonPriorityBtn`);
+
+      if (appState.lowBatteryMode && hiddenNonPriority.length > 0) {
+        if (banner) banner.style.display = `flex`;
+        if (bannerText) {
+          bannerText.textContent = appState.peekNonPriority
+            ? `低電量模式已暫時展開全部項目（共 ${hiddenNonPriority.length} 項非底線事項）`
+            : `低電量保護啟動中：已折疊 ${hiddenNonPriority.length} 項非 ★ 項目，今天只守住底線。`;
+        }
+        if (peekBtn) peekBtn.textContent = appState.peekNonPriority ? `重新折疊` : `暫時展開其餘 ${hiddenNonPriority.length} 項`;
+        if (!appState.peekNonPriority) filtered = filtered.filter(function(b) { return b.priority; });
+      } else if (banner) {
+        banner.style.display = `none`;
+      }
+
+      const container = document.getElementById(`bulletListContainer`);
+      if (!container) return;
+
+      if (appState.bullets.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-weight: 600; margin-bottom: var(--space-xs);">// 今日子彈清單目前為空</div>
+            <p class="helper-text" style="margin: 0 auto var(--space-md);">可用上方麥克風語音速記、打字拆解，或單筆快速新增第一件事情。</p>
+            <button type="button" class="btn btn-sage btn-sm" onclick="loadVoiceExample()">填入範例口語並試用</button>
+          </div>
+        `;
+      } else if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div style="font-weight: 500;">目前篩選條件下沒有項目</div>
+            <p class="helper-text" style="margin: var(--space-xs) auto 0;">若處於低電量保護模式，可點選項目旁的 ★ 設為今日底線，或暫時展開其餘項目。</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = filtered.map(function(b) {
+          const isStruck = b.state === `done` || b.state === `dropped`;
+          const rowClass = [
+            `bullet-item`,
+            b.priority ? `is-priority` : ``,
+            b.state === `done` ? `is-done` : ``,
+            b.state === `dropped` ? `is-dropped` : ``
+          ].filter(Boolean).join(` `);
+
+          let stateBadge = ``;
+          if (b.state === `migrated`) stateBadge = `<span class="tag tag-slate">已轉移明天 &gt;</span>`;
+          else if (b.state === `dropped`) stateBadge = `<span class="tag tag-muted">已捨棄</span>`;
+          else if (b.state === `done`) stateBadge = `<span class="tag">已完成</span>`;
+
+          return `
+            <div class="${rowClass}">
+              <div class="row-wrap" style="flex: 1; align-items: flex-start; min-width: 0;">
+                <button type="button" class="bullet-sym" aria-label="切換完成狀態" onclick="toggleBulletDone(${b.id})">${escapeHtml(symbolForBullet(b))}</button>
+                <div style="flex: 1; min-width: 0;">
+                  <div class="bullet-text ${isStruck ? `struck` : ``}">${escapeHtml(b.text)}</div>
+                  <div class="row-wrap" style="margin-top: 4px; gap: 4px;">
+                    <span class="tag">${escapeHtml(b.category)}</span>
+                    ${stateBadge}
+                  </div>
+                </div>
+              </div>
+              <div class="row-wrap" style="gap: 4px; flex-shrink: 0;">
+                <button type="button" class="star-btn ${b.priority ? `is-starred` : ``}" aria-label="標記為 ★ 優先底線" onclick="toggleBulletPriority(${b.id})">${b.priority ? `★` : `☆`}</button>
+                <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'migrated')" title="轉移至明天">&gt; 明天</button>
+                <button type="button" class="btn btn-sm" onclick="setBulletState(${b.id}, 'dropped')" title="確認不重要並捨棄">✕ 捨棄</button>
+                <button type="button" class="btn btn-danger btn-sm" aria-label="刪除此項" onclick="deleteBullet(${b.id})">刪</button>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+      renderBalanceAndStats();
+    }
+
+    function renderBalanceAndStats() {
+      const counts = { "健康": 0, "烘焙/工作": 0, "關係": 0, "個人時間": 0, "行政/日常": 0 };
+      appState.bullets.forEach(function(b) {
+        if (Object.prototype.hasOwnProperty.call(counts, b.category)) counts[b.category] += 1;
+        else counts[`行政/日常`] += 1;
+      });
+      const total = appState.bullets.length;
+      const track = document.getElementById(`balanceTrack`);
+      const legend = document.getElementById(`balanceLegend`);
+      const defs = [
+        { key: `健康`, cls: `balance-seg-health`, color: `var(--data-2)` },
+        { key: `烘焙/工作`, cls: `balance-seg-work`, color: `var(--data-1)` },
+        { key: `關係`, cls: `balance-seg-rel`, color: `var(--data-3)` },
+        { key: `個人時間`, cls: `balance-seg-self`, color: `var(--data-4)` },
+        { key: `行政/日常`, cls: `balance-seg-admin`, color: `var(--data-5)` }
+      ];
+      if (track) {
+        if (total === 0) track.innerHTML = `<div style="width: 100%; background-color: var(--canvas-subtle);"></div>`;
+        else track.innerHTML = defs.map(function(d) {
+          const pct = (counts[d.key] / total) * 100;
+          return pct > 0 ? `<div class="${d.cls}" style="width: ${pct}%;" title="${d.key}: ${counts[d.key]}"></div>` : ``;
+        }).join(``);
+      }
+      if (legend) {
+        legend.innerHTML = defs.map(function(d) {
+          return `<span><span class="legend-dot" style="background-color: ${d.color};"></span>${d.key} <strong class="mono-num">${counts[d.key]}</strong></span>`;
+        }).join(``);
+      }
+      const doneCount = appState.bullets.filter(function(b) { return b.state === `done` || b.state === `dropped`; }).length;
+      const prioOpen = appState.bullets.filter(function(b) { return b.priority && b.state === `open`; }).length;
+      const testingPr = appState.principles.filter(function(p) { return p.status === `testing`; }).length;
+
+      const elTotal = document.getElementById(`statTotal`);
+      const elDone = document.getElementById(`statDone`);
+      const elPrio = document.getElementById(`statPrioOpen`);
+      const elTesting = document.getElementById(`statTestingPrinciples`);
+      if (elTotal) elTotal.textContent = String(total);
+      if (elDone) elDone.textContent = String(doneCount);
+      if (elPrio) elPrio.textContent = String(prioOpen);
+      if (elTesting) elTesting.textContent = String(testingPr);
+    }
+
+    /* ==================== DECLUTTER & BREATH MODALS ==================== */
+    function openDeclutterModal() {
+      renderDeclutterList();
+      document.getElementById(`declutterModal`)?.classList.add(`open`);
+    }
+    function closeDeclutterModal() {
+      document.getElementById(`declutterModal`)?.classList.remove(`open`);
+    }
+    function declutterAction(id, nextState) {
+      const item = appState.bullets.find(function(b) { return b.id === id; });
+      if (!item) return;
+      item.state = nextState;
+      persistState();
+      renderBullets();
+      renderDeclutterList();
+    }
+    function renderDeclutterList() {
+      const box = document.getElementById(`declutterListContainer`);
+      if (!box) return;
+      const openItems = appState.bullets.filter(function(b) { return b.state === `open`; });
+      if (openItems.length === 0) {
+        box.innerHTML = `<div class="panel-tinted" style="text-align: center; border-left: 3px solid var(--positive);"><div style="font-weight: 600; color: var(--positive);">今日未完成項目皆已處理完畢</div></div>`;
+        return;
+      }
+      box.innerHTML = openItems.map(function(b) {
+        return `
+          <div class="bullet-item">
+            <div style="flex: 1; min-width: 0;">
+              <div>${b.priority ? `<strong>★ </strong>` : ``}${escapeHtml(b.text)}</div>
+              <div class="row-wrap" style="margin-top: 4px;"><span class="tag">${escapeHtml(b.category)}</span></div>
+            </div>
+            <div class="row-wrap" style="flex-shrink: 0;">
+              <button type="button" class="btn btn-sm" onclick="declutterAction(${b.id}, 'migrated')">&gt; 轉移明天</button>
+              <button type="button" class="btn btn-sage btn-sm" onclick="declutterAction(${b.id}, 'dropped')">✕ 不重要並捨棄</button>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function openBreathModal() {
+      renderRecoveryList();
+      updateBreathDisplay();
+      document.getElementById(`breathModal`)?.classList.add(`open`);
+    }
+    function closeBreathModal() {
+      document.getElementById(`breathModal`)?.classList.remove(`open`);
+      if (breathRunning) pauseBreathing();
+    }
+    function toggleBreathing() {
+      if (breathRunning) pauseBreathing();
+      else startBreathing();
+    }
+    function startBreathing() {
+      if (breathSecondsLeft <= 0) { breathSecondsLeft = 180; breathCycleElapsed = 0; }
+      breathRunning = true;
+      const btn = document.getElementById(`breathStartBtn`);
+      if (btn) btn.textContent = `暫停呼吸`;
+      updateBreathDisplay();
+      if (breathTimerId) clearInterval(breathTimerId);
+      breathTimerId = setInterval(function() {
+        breathSecondsLeft -= 1;
+        breathCycleElapsed = (breathCycleElapsed + 1) % 10;
+        if (breathSecondsLeft <= 0) {
+          breathSecondsLeft = 0;
+          pauseBreathing();
+          const phaseEl = document.getElementById(`breathPhaseText`);
+          if (phaseEl) phaseEl.textContent = `已完成 3 分鐘重置`;
+          return;
+        }
+        updateBreathDisplay();
+      }, 1000);
+    }
+    function pauseBreathing() {
+      breathRunning = false;
+      if (breathTimerId) { clearInterval(breathTimerId); breathTimerId = null; }
+      const btn = document.getElementById(`breathStartBtn`);
+      if (btn) btn.textContent = breathSecondsLeft > 0 && breathSecondsLeft < 180 ? `繼續呼吸` : `開始 3 分鐘呼吸`;
+    }
+    function resetBreathing() {
+      pauseBreathing();
+      breathSecondsLeft = 180;
+      breathCycleElapsed = 0;
+      updateBreathDisplay();
+    }
+    function updateBreathDisplay() {
+      const orb = document.getElementById(`breathOrb`);
+      const phaseText = document.getElementById(`breathPhaseText`);
+      const countdownText = document.getElementById(`breathCountdownText`);
+      const totalTimer = document.getElementById(`breathTotalTimer`);
+      const mm = String(Math.floor(breathSecondsLeft / 60)).padStart(2, `0`);
+      const ss = String(breathSecondsLeft % 60).padStart(2, `0`);
+      const completedCycles = Math.floor((180 - breathSecondsLeft) / 10);
+      if (totalTimer) totalTimer.textContent = `剩餘時間 ${mm}:${ss} · 第 ${completedCycles} / 18 循環`;
+      if (!breathRunning && breathSecondsLeft === 180) {
+        if (phaseText) phaseText.textContent = `準備就緒`;
+        if (countdownText) countdownText.textContent = `吸氣 4 秒 · 吐氣 6 秒`;
+        if (orb) { orb.classList.remove(`inhale`, `exhale`); orb.style.transform = `scale(0.75)`; }
+        return;
+      }
+      if (breathCycleElapsed < 4) {
+        const secInPhase = 4 - breathCycleElapsed;
+        const scale = 0.75 + ((breathCycleElapsed + 1) / 4) * 0.65;
+        if (phaseText) phaseText.textContent = `吸氣 // INHALE`;
+        if (countdownText) countdownText.textContent = `緩慢吸氣 ${secInPhase} 秒`;
+        if (orb) { orb.classList.add(`inhale`); orb.classList.remove(`exhale`); orb.style.transform = `scale(${scale.toFixed(2)})`; }
+      } else {
+        const secInPhase = 10 - breathCycleElapsed;
+        const scale = 1.4 - ((breathCycleElapsed - 3) / 6) * 0.65;
+        if (phaseText) phaseText.textContent = `吐氣 // EXHALE`;
+        if (countdownText) countdownText.textContent = `放鬆吐氣 ${secInPhase} 秒`;
+        if (orb) { orb.classList.add(`exhale`); orb.classList.remove(`inhale`); orb.style.transform = `scale(${scale.toFixed(2)})`; }
+      }
+    }
+    function renderRecoveryList() {
+      const box = document.getElementById(`recoveryListContainer`);
+      if (!box) return;
+      box.innerHTML = appState.recoveryItems.map(function(item, idx) {
+        return `
+          <div class="row-between" style="padding: var(--space-xs) var(--space-sm); border: var(--hairline-sage); background-color: var(--canvas-subtle);">
+            <label class="row-wrap" style="cursor: pointer; flex: 1;">
+              <input type="checkbox" ${item.checked ? `checked` : ``} onchange="toggleRecoveryItem(${idx})">
+              <span style="${item.checked ? `font-weight: 600; color: var(--positive);` : ``}">${escapeHtml(item.text)}</span>
+            </label>
+            <button type="button" class="btn btn-sm" onclick="removeRecoveryItem(${idx})">移除</button>
+          </div>
+        `;
+      }).join(``);
+    }
+    function toggleRecoveryItem(idx) {
+      if (!appState.recoveryItems[idx]) return;
+      appState.recoveryItems[idx].checked = !appState.recoveryItems[idx].checked;
+      persistState();
+      renderRecoveryList();
+    }
+    function addRecoveryItem() {
+      const input = document.getElementById(`newRecoveryInput`);
+      const text = input ? input.value.trim() : ``;
+      if (!text) return;
+      appState.recoveryItems.push({ id: `rec-` + Date.now(), text: text, checked: false });
+      if (input) input.value = ``;
+      persistState();
+      renderRecoveryList();
+    }
+    function removeRecoveryItem(idx) {
+      appState.recoveryItems.splice(idx, 1);
+      persistState();
+      renderRecoveryList();
+    }
+
+    /* ==================== REFLECTION & PRINCIPLES ==================== */
+    function setReflectionMode(mode) {
+      appState.reflectionDraft.mode = mode;
+      persistState();
+      renderReflectionMode();
+    }
+    function renderReflectionMode() {
+      const isLow = appState.reflectionDraft.mode === `low`;
+      document.getElementById(`refModeNormalBtn`)?.classList.toggle(`active`, !isLow);
+      document.getElementById(`refModeLowBtn`)?.classList.toggle(`active`, isLow);
+      const nf = document.getElementById(`refNormalFields`);
+      const lf = document.getElementById(`refLowFields`);
+      if (nf) nf.style.display = isLow ? `none` : `flex`;
+      if (lf) lf.style.display = isLow ? `flex` : `none`;
+    }
+    function selectControllability(val) {
+      appState.reflectionDraft.controllability = val;
+      persistState();
+      renderControllabilityAndCues();
+    }
+    function toggleCueTag(cue) {
+      const list = appState.reflectionDraft.cues;
+      const idx = list.indexOf(cue);
+      if (idx === -1) list.push(cue);
+      else list.splice(idx, 1);
+      persistState();
+      renderControllabilityAndCues();
+    }
+    function renderControllabilityAndCues() {
+      document.querySelectorAll(`#controllabilityGroup button`).forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.ctrl === appState.reflectionDraft.controllability);
+      });
+      document.querySelectorAll(`#cueTagGroup button`).forEach(function(btn) {
+        btn.classList.toggle(`active-sage`, appState.reflectionDraft.cues.indexOf(btn.dataset.cue) !== -1);
+      });
+    }
+    function saveReflectionEntry() {
+      const mode = appState.reflectionDraft.mode;
+      const friction = (document.getElementById(`refFriction`)?.value || ``).trim();
+      const ifVal = (document.getElementById(`refIfInput`)?.value || ``).trim();
+      const thenVal = (document.getElementById(`refThenInput`)?.value || ``).trim();
+      const savePrinciple = Boolean(document.getElementById(`alsoSavePrinciple`)?.checked);
+
+      let entry = {
+        id: `ref-` + Date.now(),
+        date: new Date().toLocaleString(`zh-Hant-TW`, { hour12: false }),
+        mode: mode,
+        baseline: Object.assign({}, appState.baseline),
+        controllability: appState.reflectionDraft.controllability,
+        cues: appState.reflectionDraft.cues.slice(),
+        friction: friction,
+        ifCond: ifVal,
+        thenAction: thenVal
+      };
+
+      if (mode === `low`) {
+        entry.bodyTension = (document.getElementById(`refBodyTension`)?.value || ``).trim();
+        entry.letGo = (document.getElementById(`refLetGo`)?.value || ``).trim();
+        entry.bottomLine = (document.getElementById(`refBottomLine`)?.value || ``).trim();
+        if (!entry.bodyTension && !entry.letGo && !entry.bottomLine && !friction && !ifVal) {
+          showInlineMsg(`reflectionSaveMsg`, `請至少填寫一項觀察或止損內容再儲存。`, true);
+          return;
+        }
+      } else {
+        entry.progress = (document.getElementById(`refProgress`)?.value || ``).trim();
+        entry.drop = (document.getElementById(`refDrop`)?.value || ``).trim();
+        entry.nextStep = (document.getElementById(`refNextNormal`)?.value || ``).trim();
+        if (!entry.progress && !entry.drop && !entry.nextStep && !friction && !ifVal) {
+          showInlineMsg(`reflectionSaveMsg`, `請至少填寫一項反思內容再儲存。`, true);
+          return;
+        }
+      }
+
+      appState.reflections.unshift(entry);
+      if (savePrinciple && (ifVal || thenVal)) {
+        appState.principles.unshift({
+          id: `pr-` + Date.now(),
+          ifCond: ifVal || friction || `遇到類似阻力`,
+          thenAction: thenVal || `先執行最小低阻力步驟`,
+          status: `testing`,
+          hits: 0,
+          createdAt: new Date().toLocaleDateString(`zh-Hant-TW`)
+        });
+      }
+
+      [`refProgress`, `refDrop`, `refNextNormal`, `refBodyTension`, `refLetGo`, `refBottomLine`, `refFriction`, `refIfInput`, `refThenInput`].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = ``;
+      });
+      appState.reflectionDraft.cues = [];
+      renderControllabilityAndCues();
+      persistState();
+      renderRecentReflections();
+      renderPrinciples();
+      renderBalanceAndStats();
+      showInlineMsg(`reflectionSaveMsg`, savePrinciple && (ifVal || thenVal) ? `已儲存反思並同步加入原則實驗室。` : `已儲存今日反思。`, false);
+    }
+
+    function renderRecentReflections() {
+      const box = document.getElementById(`recentReflectionList`);
+      if (!box) return;
+      if (appState.reflections.length === 0) {
+        box.innerHTML = `<div class="empty-state" style="padding: var(--space-lg) var(--space-sm);">尚無反思紀錄。完成左側表單後會顯示於此。</div>`;
+        return;
+      }
+      box.innerHTML = appState.reflections.slice(0, 8).map(function(r) {
+        const modeTag = r.mode === `low` ? `<span class="tag tag-warn">止損模式</span>` : `<span class="tag">推進模式</span>`;
+        const ctrlTag = `<span class="tag tag-slate">${escapeHtml(r.controllability)}</span>`;
+        const cuesHtml = (r.cues || []).map(function(c) { return `<span class="tag tag-muted">${escapeHtml(c)}</span>`; }).join(``);
+        const bodyLines = r.mode === `low`
+          ? [
+              r.bodyTension ? `<div><strong>緊繃處：</strong>${escapeHtml(r.bodyTension)}</div>` : ``,
+              r.letGo ? `<div><strong>先放掉：</strong>${escapeHtml(r.letGo)}</div>` : ``,
+              r.bottomLine ? `<div><strong>明日底線：</strong>${escapeHtml(r.bottomLine)}</div>` : ``
+            ].join(``)
+          : [
+              r.progress ? `<div><strong>推進：</strong>${escapeHtml(r.progress)}</div>` : ``,
+              r.drop ? `<div><strong>可放手：</strong>${escapeHtml(r.drop)}</div>` : ``,
+              r.nextStep ? `<div><strong>明日第一步：</strong>${escapeHtml(r.nextStep)}</div>` : ``
+            ].join(``);
+
+        return `
+          <div style="padding: var(--space-sm) var(--space-md); border: var(--hairline-sage); border-left: 2px solid var(--ink); background-color: var(--canvas-subtle); font-size: 0.875rem;">
+            <div class="row-between" style="margin-bottom: 4px;">
+              <span class="mono-num" style="font-size: 0.75rem; color: var(--on-surface-variant);">${escapeHtml(r.date)}</span>
+              <span class="row-wrap" style="gap: 4px;">${modeTag}${ctrlTag}</span>
+            </div>
+            ${bodyLines}
+            ${r.friction ? `<div><strong>阻力：</strong>${escapeHtml(r.friction)}</div>` : ``}
+            ${(r.ifCond || r.thenAction) ? `<div style="color: var(--accent); font-weight: 600; margin-top: 4px;">如果 ${escapeHtml(r.ifCond || `…`)}，就 ${escapeHtml(r.thenAction || `…`)}</div>` : ``}
+            ${cuesHtml ? `<div class="row-wrap" style="margin-top: 6px; gap: 4px;">${cuesHtml}</div>` : ``}
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function addPrincipleManual() {
+      const ctxEl = document.getElementById(`newPrincipleContext`);
+      const actEl = document.getElementById(`newPrincipleAction`);
+      const stEl = document.getElementById(`newPrincipleStatus`);
+      const ifCond = ctxEl ? ctxEl.value.trim() : ``;
+      const thenAction = actEl ? actEl.value.trim() : ``;
+      if (!ifCond || !thenAction) {
+        showInlineMsg(`principleFormMsg`, `請同時填寫「如果（觸發情境）」與「就（替代策略）」。`, true);
+        return;
+      }
+      appState.principles.unshift({
+        id: `pr-` + Date.now(),
+        ifCond: ifCond,
+        thenAction: thenAction,
+        status: stEl ? stEl.value : `testing`,
+        hits: 0,
+        createdAt: new Date().toLocaleDateString(`zh-Hant-TW`)
+      });
+      if (ctxEl) ctxEl.value = ``;
+      if (actEl) actEl.value = ``;
+      persistState();
+      renderPrinciples();
+      renderBalanceAndStats();
+      showInlineMsg(`principleFormMsg`, `已加入原則實驗室。`, false);
+    }
+
+    function loadStarterPrinciples() {
+      const starters = [
+        { id: `pr-s1-` + Date.now(), ifCond: `腦霧 ≥ 4 或睡眠不足時`, thenAction: `直接開啟低電量保護模式，只守住 ★ 底線項目並取消自我責備`, status: `testing`, hits: 0, createdAt: new Date().toLocaleDateString(`zh-Hant-TW`) },
+        { id: `pr-s2-` + Date.now(), ifCond: `出門需跑 2 個以上行政地點且擔心遺漏證件`, thenAction: `用語音拆解功能把「攜帶物」獨立成 — 備忘行，出門前只核對 — 行`, status: `testing`, hits: 0, createdAt: new Date().toLocaleDateString(`zh-Hant-TW`) }
+      ];
+      appState.principles = starters.concat(appState.principles);
+      persistState();
+      renderPrinciples();
+      renderBalanceAndStats();
+      showInlineMsg(`principleFormMsg`, `已載入 2 條低耗保護實驗範本。`, false);
+    }
+
+    function setPdcaFilter(status) { appState.pdcaFilter = status; persistState(); renderPrinciples(); }
+    function setPrincipleStatus(id, status) {
+      const pr = appState.principles.find(function(p) { return p.id === id; });
+      if (!pr) return;
+      pr.status = status;
+      persistState();
+      renderPrinciples();
+      renderBalanceAndStats();
+    }
+    function incrementPrincipleHit(id) {
+      const pr = appState.principles.find(function(p) { return p.id === id; });
+      if (!pr) return;
+      pr.hits = Number(pr.hits || 0) + 1;
+      persistState();
+      renderPrinciples();
+    }
+    function removePrinciple(id, btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `確認刪除`;
+        return;
+      }
+      appState.principles = appState.principles.filter(function(p) { return p.id !== id; });
+      persistState();
+      renderPrinciples();
+      renderBalanceAndStats();
+    }
+
+    function renderPrinciples() {
+      document.querySelectorAll(`#pdcaFilterGroup button`).forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.pdca === appState.pdcaFilter);
+      });
+      const q = (document.getElementById(`principleSearch`)?.value || ``).trim().toLowerCase();
+      let list = appState.principles.slice();
+      if (appState.pdcaFilter !== `all`) list = list.filter(function(p) { return p.status === appState.pdcaFilter; });
+      if (q) list = list.filter(function(p) { return (p.ifCond || ``).toLowerCase().includes(q) || (p.thenAction || ``).toLowerCase().includes(q); });
+
+      const box = document.getElementById(`principleListContainer`);
+      if (!box) return;
+      if (appState.principles.length === 0) {
+        box.innerHTML = `<div class="empty-state"><div style="font-weight: 600; margin-bottom: var(--space-xs);">// 原則實驗室目前為空</div><p class="helper-text" style="margin: 0 auto var(--space-md);">從日常反思萃取「如果…就…」策略，或於右側新增客觀因果原則。</p><button type="button" class="btn btn-sage btn-sm" onclick="loadStarterPrinciples()">載入低耗保護範本</button></div>`;
+        return;
+      }
+      if (list.length === 0) {
+        box.innerHTML = `<div class="empty-state">目前篩選或搜尋條件下沒有原則。</div>`;
+        return;
+      }
+      box.innerHTML = list.map(function(p) {
+        return `
+          <div class="principle-card stack-sm">
+            <div class="row-between">
+              <span class="mono-num" style="font-size: 0.75rem; color: var(--on-surface-variant);">${escapeHtml(p.createdAt || ``)}</span>
+              <div class="row-wrap" style="gap: 4px;">
+                <button type="button" class="btn btn-sage btn-sm mono-num" onclick="incrementPrincipleHit('${p.id}')">+1 命中 (${Number(p.hits || 0)})</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removePrinciple('${p.id}', this)">刪</button>
+              </div>
+            </div>
+            <div style="font-size: 0.95rem;">
+              <span style="color: var(--on-surface-variant);">如果</span> <strong>${escapeHtml(p.ifCond)}</strong><br>
+              <span style="color: var(--on-surface-variant);">就</span> <span style="color: var(--accent); font-weight: 600;">${escapeHtml(p.thenAction)}</span>
+            </div>
+            <div class="chip-group" role="group" aria-label="切換 PDCA 實驗狀態">
+              <button type="button" class="chip-btn ${p.status === `testing` ? `active` : ``}" onclick="setPrincipleStatus('${p.id}', 'testing')">實驗中</button>
+              <button type="button" class="chip-btn ${p.status === `kept` ? `active-sage` : ``}" onclick="setPrincipleStatus('${p.id}', 'kept')">有效保留</button>
+              <button type="button" class="chip-btn ${p.status === `revise` ? `active` : ``}" onclick="setPrincipleStatus('${p.id}', 'revise')">需修正</button>
+            </div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    /* ==================== VAULT & AI PACKER ==================== */
+    function setAiPackMode(mode) {
+      appState.aiPackMode = mode;
+      persistState();
+      refreshAiPackPrompt();
+    }
+
+    function refreshAiPackPrompt() {
+      document.querySelectorAll(`#aiPackModeGroup button`).forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.aimode === appState.aiPackMode);
+      });
+      const openBullets = appState.bullets.filter(function(b) { return b.state === `open`; });
+      const doneBullets = appState.bullets.filter(function(b) { return b.state === `done`; });
+      const latestRef = appState.reflections[0] || null;
+      const activePrinciples = appState.principles.slice(0, 6);
+
+      const openLines = openBullets.length
+        ? openBullets.map(function(b) { return `- [${symbolForBullet(b)}]${b.priority ? ` ★` : ``} (${b.category}) ${b.text}`; }).join(`\n`)
+        : `（目前無未完成項目）`;
+      const doneLines = doneBullets.length
+        ? doneBullets.map(function(b) { return `- [✕] (${b.category}) ${b.text}`; }).join(`\n`)
+        : `（無）`;
+      const refBlock = latestRef
+        ? [
+            `模式：${latestRef.mode === `low` ? `低谷/高壓止損` : `一般推進`}`,
+            `可控性：${latestRef.controllability}`,
+            `暗示（Cue）：${(latestRef.cues || []).join(`、`) || `未標記`}`,
+            `阻力：${latestRef.friction || `無`}`,
+            `草擬原則：${(latestRef.ifCond || latestRef.thenAction) ? `如果 ${latestRef.ifCond}，就 ${latestRef.thenAction}` : `無`}`
+          ].join(`\n`)
+        : `（今日尚未填寫反思）`;
+      const prLines = activePrinciples.length
+        ? activePrinciples.map(function(p) { return `- 如果 ${p.ifCond}，就 ${p.thenAction}（命中 ${p.hits || 0} 次）`; }).join(`\n`)
+        : `（尚無原則）`;
+
+      let goalText = ``;
+      if (appState.aiPackMode === `evening`) goalText = `請協助進行晚間覆盤：幫我找出哪些未完成事項其實可放心捨棄、哪些只需保留成明天底線。`;
+      else if (appState.aiPackMode === `friction`) goalText = `請協助做阻力與因果拆解：嚴格區分「可控流程問題」與「不可控外因/身體限制」，並幫我打磨一條低阻力 If-Then 微行動。`;
+      else goalText = `今天處於低電量或高腦霧狀態：請幫我把未完成清單砍到只剩 1–2 件真正必要的底線，其餘給予減負建議。`;
+
+      const fullPrompt = [
+        `【協作目標】`, goalText, ``,
+        `【負面約束與互動原則（請務必遵守）】`,
+        `1. 依今日體力（${appState.baseline.energy}/5）與腦霧（${appState.baseline.fog}/5）調整提問負荷：若體力 ≤ 2 或腦霧 ≥ 4，每次最多只問 1–2 個極簡問題。`,
+        `2. 嚴格區分「可控流程問題」與「不可控外因 / 身體限制」，不把身體限制歸咎於意志力。`,
+        `3. 絕對不說教、不灌心靈雞湯、不做道德批判；保持客觀、簡短、不代替我下人生結論。`, ``,
+        `【今日生理基線與羅盤】`,
+        `羅盤錨點：${appState.northStar || `（未設定）`}`,
+        `體力：${appState.baseline.energy}/5 ｜ 腦霧：${appState.baseline.fog}/5 ｜ 睡眠：${appState.baseline.sleep}/5`,
+        `低電量保護模式：${appState.lowBatteryMode ? `已開啟` : `關閉`}`, ``,
+        `【未完成子彈項目】`, openLines, ``,
+        `【已完成項目】`, doneLines, ``,
+        `【最新反思與阻力紀錄】`, refBlock, ``,
+        `【近期原則實驗庫】`, prLines
+      ].join(`\n`);
+
+      const ta = document.getElementById(`aiPackTextarea`);
+      if (ta) ta.value = fullPrompt;
+    }
+
+    async function copyAiPackPrompt() {
+      const ta = document.getElementById(`aiPackTextarea`);
+      if (!ta) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(ta.value);
+          showInlineMsg(`aiPackCopyMsg`, `已複製 AI 協作指令至剪貼簿。`, false);
+        } else {
+          ta.select();
+          showInlineMsg(`aiPackCopyMsg`, `已選取全部指令，請手動複製（Ctrl+C / Cmd+C）。`, false);
+        }
+      } catch (err) {
+        showInlineMsg(`aiPackCopyMsg`, `請手動選取上方指令複製。`, true);
+      }
+    }
+
+    async function copyGeminiUrl() {
+      const urlText = document.getElementById(`geminiUrlText`)?.textContent || ``;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(urlText);
+          showInlineMsg(`geminiUrlMsg`, `已複製網址：${urlText}`, false);
+        } else {
+          showInlineMsg(`geminiUrlMsg`, `請手動複製上方網址至瀏覽器開啟。`, false);
+        }
+      } catch (err) {
+        showInlineMsg(`geminiUrlMsg`, `請手動複製上方網址。`, true);
+      }
+    }
+
+    function exportBackupJson() {
+      const payload = JSON.stringify(appState, null, 2);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const filename = `mindos-v07-backup-${todayStr}.json`;
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({ content: payload, contentType: `text/plain`, encoding: `UTF-8`, filename: filename });
+        showInlineMsg(`vaultStatusMsg`, `已觸發下載備份檔：${filename}`, false);
+        return;
+      }
+
+      try {
+        const blob = new Blob([payload], { type: `application/json;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showInlineMsg(`vaultStatusMsg`, `已下載備份檔：${filename}`, false);
+      } catch (e) {
+        const ta = document.getElementById(`jsonPasteInput`);
+        if (ta) ta.value = payload;
+        showInlineMsg(`vaultStatusMsg`, `已將完整 JSON 填入下方文字區供手動複製備份。`, false);
+      }
+    }
+
+    function handleImportFile(inputEl) {
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        applyImportedJson(String(ev.target && ev.target.result ? ev.target.result : ``));
+        inputEl.value = ``;
+      };
+      reader.readAsText(file);
+    }
+
+    function importFromJsonText() {
+      const ta = document.getElementById(`jsonPasteInput`);
+      const raw = ta ? ta.value.trim() : ``;
+      if (!raw) {
+        showInlineMsg(`vaultStatusMsg`, `請先貼上 JSON 備份內容。`, true);
+        return;
+      }
+      applyImportedJson(raw);
+    }
+
+    function applyImportedJson(rawStr) {
+      try {
+        const parsed = JSON.parse(rawStr);
+        appState = mergeState(parsed);
+        persistState(`RESTORED // 已還原備份`);
+        renderAllViews();
+        showInlineMsg(`vaultStatusMsg`, `備份資料還原成功。`, false);
+      } catch (err) {
+        showInlineMsg(`vaultStatusMsg`, `JSON 格式無效，無法還原。`, true);
+      }
+    }
+
+    function resetAllData(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `再點一次確認重設`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `重設全部資料`;
+      }
+      appState = cloneDefaultState();
+      parsedPreviewItems = [];
+      persistState(`RESET // 已重設`);
+      renderAllViews();
+      showInlineMsg(`vaultStatusMsg`, `已重設為空白初始狀態。`, false);
+    }
+
+    function renderVaultSummary() {
+      const box = document.getElementById(`vaultSummary`);
+      if (!box) return;
+      const openCount = appState.bullets.filter(function(b) { return b.state === `open`; }).length;
+      const doneCount = appState.bullets.filter(function(b) { return b.state === `done`; }).length;
+      const droppedCount = appState.bullets.filter(function(b) { return b.state === `dropped`; }).length;
+      const migratedCount = appState.bullets.filter(function(b) { return b.state === `migrated`; }).length;
+      box.innerHTML = `
+        <div>雲端狀態：<strong>${driveAccessToken ? `已連線（${escapeHtml(driveUserEmail || `Google Drive`)}）` : `未登入雲端（僅本機）`}</strong></div>
+        <div>端對端加密：<strong>${encryptionPassphrase ? `已啟用（AES-GCM 256-bit）` : `未設定密碼`}</strong></div>
+        <div>今日子彈紀錄：共 <strong class="mono-num">${appState.bullets.length}</strong> 筆（未完成 ${openCount} · 完成 ${doneCount} · 轉移 ${migratedCount} · 捨棄 ${droppedCount}）</div>
+        <div>累積反思紀錄：<strong class="mono-num">${appState.reflections.length}</strong> 筆</div>
+        <div>原則實驗庫：<strong class="mono-num">${appState.principles.length}</strong> 條</div>
+      `;
+    }
+
+    function renderAllViews() {
+      const ns = document.getElementById(`northStarInput`);
+      if (ns) ns.value = appState.northStar || ``;
+      updateCloudHeaderUI();
+      renderLowBatteryUI();
+      renderBaselineControls();
+      renderParsePreview();
+      renderBullets();
+      renderReflectionMode();
+      renderControllabilityAndCues();
+      renderRecentReflections();
+      renderPrinciples();
+      refreshAiPackPrompt();
+      renderVaultSummary();
+    }
+
+    /* ==================== INIT ==================== */
+    async function initApp() {
+      const now = new Date();
+      const weekdays = [`日`, `一`, `二`, `三`, `四`, `五`, `六`];
+      const dateEl = document.getElementById(`todayDateDisplay`);
+      if (dateEl) {
+        dateEl.textContent = `${now.getFullYear()} / ${String(now.getMonth() + 1).padStart(2, `0`)} / ${String(now.getDate()).padStart(2, `0`)} · 週${weekdays[now.getDay()]}`;
+      }
+
+      let loaded = null;
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          loaded = await window.notebookAppApi.getAppState();
+        }
+      } catch (err) {}
+
+      if (!loaded) {
+        loaded = readLocalCache();
+      }
+
+      if (loaded) {
+        appState = mergeState(loaded);
+      }
+
+      renderAllViews();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
