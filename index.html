@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="MindOS">
   <link rel="manifest" href="manifest.json">
-  <title>MindOS v0.8 // 個人雲端＋日曆任務鬧鐘整合版</title>
+  <title>MindOS v0.9 // 個人雲端＋AI 路線與排程整合版</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:ital,wght@0,400;0,500;0,600;1,500&family=Montserrat:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -881,6 +881,66 @@
       gap: 4px;
     }
 
+    /* AI Route & Energy Co-pilot Styles */
+    .copilot-feasibility {
+      padding: var(--space-sm) var(--space-md);
+      border: var(--hairline-ink);
+      background-color: var(--canvas-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .copilot-feasibility.level-ok {
+      border-left: 4px solid var(--positive);
+      background-color: var(--positive-soft);
+    }
+
+    .copilot-feasibility.level-warn {
+      border-left: 4px solid var(--accent);
+      background-color: var(--warning-soft);
+    }
+
+    .copilot-feasibility.level-overload {
+      border-left: 4px solid var(--danger);
+      background-color: var(--danger-soft);
+    }
+
+    .route-stop-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--hairline-sage);
+      background-color: var(--canvas);
+    }
+
+    .route-stop-card.is-deferred {
+      opacity: 0.58;
+      background-color: var(--canvas-subtle);
+      border-style: dashed;
+    }
+
+    .route-step-badge {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      min-width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--ink);
+      color: var(--canvas);
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .route-stop-card.is-deferred .route-step-badge {
+      background-color: var(--sage-strong);
+      color: var(--ink);
+    }
+
     @media (max-width: 860px) {
       .page-grid { grid-template-columns: minmax(0, 1fr); }
       .card-grid-3 { grid-template-columns: minmax(0, 1fr); }
@@ -909,8 +969,8 @@
     <header class="app-header">
       <div class="header-top">
         <div>
-          <h1 class="headline"><span class="slash-prefix"></span>MindOS v0.8 — <strong>雲端與排程整合版</strong></h1>
-          <p class="caption-sage">PRIVATE CLOUD + CALENDAR / TASKS / ALARM // 語音時間解析 · Google 日曆 · Google 任務 · 手機一鍵鬧鐘</p>
+          <h1 class="headline"><span class="slash-prefix"></span>MindOS v0.9 — <strong>AI 路線與排程整合版</strong></h1>
+          <p class="caption-sage">AI ROUTE CO-PILOT + CALENDAR / TASKS / ALARM // 路線順序規劃 · 體力負荷警示 · Google 地圖導航 · 一鍵日曆鬧鐘</p>
         </div>
         <div class="header-actions">
           <span id="saveStatus" class="save-status is-locked">LOCKED // 待登入雲端</span>
@@ -1042,6 +1102,73 @@
                   <div id="parsePreviewList" class="stack-sm"></div>
                   <div class="row-wrap" style="margin-top: var(--space-xs);">
                     <button type="button" class="btn btn-primary" onclick="commitPreviewBullets()">確認匯入今日清單</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== AI ROUTE & ENERGY CO-PILOT ==================== -->
+              <section class="panel stack-sm" aria-labelledby="copilotSectionTitle">
+                <div class="row-between">
+                  <div>
+                    <h2 id="copilotSectionTitle" class="section-title"><span class="slash-prefix"></span><strong>AI 路線與體力規劃</strong> Co-pilot</h2>
+                    <p class="helper-text" style="margin-bottom: 0;">直接描述一整天想跑的行程與限制（例如哪幾個機關要在關門前先去），Co-pilot 會自動排出順序、串接 Google 地圖多點導航，並依上方體力／腦霧評估是否超載。</p>
+                  </div>
+                  <div class="row-wrap" style="gap: 4px;">
+                    <button type="button" class="btn btn-sm" onclick="loadCopilotExample()">填入範例行程</button>
+                    <button type="button" class="btn btn-sm" onclick="toggleGeminiKeyBox()">🔑 Gemini Key</button>
+                  </div>
+                </div>
+
+                <div id="geminiKeyBox" class="panel-tinted stack-sm" style="display: none;">
+                  <div class="field-group">
+                    <label class="label" for="geminiApiKeyInput">// Gemini API Key（選填；留空則使用內建免金鑰智慧排程引擎）</label>
+                    <div class="row-wrap">
+                      <input id="geminiApiKeyInput" class="input-field mono-num" style="flex: 1; min-height: 38px;" type="password" placeholder="貼上 AIza... 開頭的免費 Gemini API Key（僅存於本機瀏覽器）">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="saveGeminiApiKey()">儲存 Key</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="clearGeminiApiKey()">清除</button>
+                    </div>
+                  </div>
+                  <div id="geminiKeyMsg" class="inline-msg" aria-live="polite"></div>
+                </div>
+
+                <div class="row-end">
+                  <div class="field-group" style="flex: 1; min-width: 170px;">
+                    <label class="label" for="copilotOriginInput">出發地（選填，留空則由 Google 地圖抓取目前位置）</label>
+                    <input id="copilotOriginInput" class="input-field" style="min-height: 40px;" type="text" placeholder="例如：桃園市中壢區 / 家裡地址（可留空）">
+                  </div>
+                  <div class="field-group" style="width: 140px;">
+                    <label class="label" for="copilotTravelMode">交通方式</label>
+                    <select id="copilotTravelMode" class="select-field" style="min-height: 40px;">
+                      <option value="driving">開車 / 騎車</option>
+                      <option value="transit">大眾運輸</option>
+                      <option value="walking">步行</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="label" for="copilotNarrativeInput">// 完整日常規劃敘述（可寫出「先…再…」、「關門前」、「晚上…」）</label>
+                  <textarea id="copilotNarrativeInput" class="textarea-field" rows="3" placeholder="例如：我要去國稅局處理罰單、再去農會辦事，前兩個要在關門前先跑完，接著晚上去看桃總榮精神科，有空再順便買紙箱。"></textarea>
+                </div>
+
+                <div class="row-wrap">
+                  <button type="button" id="runCopilotBtn" class="btn btn-primary" onclick="runAiRouteCopilot()">⚡ AI 規劃路線與體力評估</button>
+                  <button type="button" class="btn btn-sm" onclick="copyVoiceToCopilot()">帶入上方語音文字</button>
+                  <button type="button" class="btn btn-sm" onclick="copyCopilotPromptExternal()">📋 複製給外部 Gemini</button>
+                </div>
+
+                <div id="copilotStatusMsg" class="inline-msg" aria-live="polite"></div>
+
+                <div id="copilotResultBox" class="stack-sm" style="display: none; margin-top: var(--space-xs); padding-top: var(--space-sm); border-top: var(--hairline-ink);">
+                  <div id="copilotFeasibilityCard" class="copilot-feasibility"></div>
+                  <div class="row-between">
+                    <span class="label" style="margin: 0;">// 建議順序與路線（可點擊「延後明天」即時重算地圖與負擔）</span>
+                    <span id="copilotEngineTag" class="tag tag-muted mono-num"></span>
+                  </div>
+                  <div id="copilotRouteList" class="stack-sm"></div>
+                  <div class="row-wrap" style="margin-top: var(--space-xs);">
+                    <a id="openGoogleMapsRouteBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-schedule">🗺️ 開啟 Google 地圖完整多點路線</a>
+                    <button type="button" class="btn btn-primary" onclick="importCopilotPlanToBullets()">📥 匯入今日子彈清單（含時間與優先）</button>
                   </div>
                 </div>
               </section>
@@ -1714,6 +1841,7 @@
       if (!Array.isArray(merged.bullets)) merged.bullets = [];
       merged.bullets = merged.bullets.map(function(b) {
         return Object.assign({
+          location: ``,
           dueDate: ``,
           dueTime: ``,
           durationMin: 60,
@@ -2820,6 +2948,9 @@
       appState.baseline[key] = val;
       persistState();
       renderBaselineControls();
+      if (copilotPlanData) {
+        renderCopilotResult();
+      }
     }
 
     function renderBaselineControls() {
@@ -3358,6 +3489,7 @@
               <button type="button" class="btn btn-xs" onclick="openGoogleCalendarWeb(${b.id})" title="免登入直接開啟 Google 日曆新增">↗ 網頁日曆</button>
               <button type="button" class="btn btn-positive btn-xs" onclick="syncBulletToGoogleTasks(${b.id}, false)">${b.gtaskId ? `↻ 更新任務` : `✓ Google 任務`}</button>
               <button type="button" class="btn btn-xs" onclick="openAlarmModal(${b.id})">⏰ 設鬧鐘</button>
+              ${b.location ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs">📍 地圖</a>` : ``}
               <button type="button" class="btn btn-xs" onclick="downloadIcsForBullet(${b.id})">📆 .ics</button>
               <button type="button" class="btn btn-xs" onclick="openScheduleModal(${b.id})">改時間</button>
             </div>
@@ -4073,6 +4205,463 @@
       renderPrinciples();
       refreshAiPackPrompt();
       renderVaultSummary();
+    }
+
+    /* ==================== AI ROUTE & ENERGY CO-PILOT ==================== */
+    const GEMINI_KEY_STORAGE_KEY = `mindos_gemini_api_key`;
+    let copilotPlanData = null;
+
+    function getSavedGeminiApiKey() {
+      try { return (localStorage.getItem(GEMINI_KEY_STORAGE_KEY) || ``).trim(); } catch (e) { return ``; }
+    }
+
+    function toggleGeminiKeyBox() {
+      const box = document.getElementById(`geminiKeyBox`);
+      if (!box) return;
+      const isHidden = box.style.display === `none`;
+      box.style.display = isHidden ? `flex` : `none`;
+      if (isHidden) {
+        const inp = document.getElementById(`geminiApiKeyInput`);
+        if (inp) inp.value = getSavedGeminiApiKey();
+      }
+    }
+
+    function saveGeminiApiKey() {
+      const inp = document.getElementById(`geminiApiKeyInput`);
+      const val = inp ? inp.value.trim() : ``;
+      try {
+        if (val) localStorage.setItem(GEMINI_KEY_STORAGE_KEY, val);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE_KEY);
+      } catch (e) {}
+      showInlineMsg(`geminiKeyMsg`, val ? `已儲存 Gemini API Key（僅存本機），下次規劃將直接呼叫 Gemini 2.5 Flash。` : `已清空 Key，將使用內建免金鑰排程引擎。`, false);
+    }
+
+    function clearGeminiApiKey() {
+      try { localStorage.removeItem(GEMINI_KEY_STORAGE_KEY); } catch (e) {}
+      const inp = document.getElementById(`geminiApiKeyInput`);
+      if (inp) inp.value = ``;
+      showInlineMsg(`geminiKeyMsg`, `已清除 Gemini API Key。`, false);
+    }
+
+    function loadCopilotExample() {
+      const ta = document.getElementById(`copilotNarrativeInput`);
+      if (ta) {
+        ta.value = `我要先去國稅局處理罰單、再去農會辦事，這兩個必須在關門前先跑完，接著晚上去看桃總榮精神科，最後有空再順便買紙箱。`;
+      }
+      showInlineMsg(`copilotStatusMsg`, `已填入範例日常規劃，點擊「⚡ AI 規劃路線與體力評估」即可產生路線與體力警示。`, false);
+    }
+
+    function copyVoiceToCopilot() {
+      const voiceEl = document.getElementById(`voiceTextInput`);
+      const copilotEl = document.getElementById(`copilotNarrativeInput`);
+      if (!voiceEl || !copilotEl) return;
+      if (!voiceEl.value.trim()) {
+        showInlineMsg(`copilotStatusMsg`, `上方口語速記區目前是空的。`, true);
+        return;
+      }
+      copilotEl.value = voiceEl.value.trim();
+      showInlineMsg(`copilotStatusMsg`, `已帶入上方口語文字，可立即點擊規劃。`, false);
+    }
+
+    function evaluateEnergyFeasibility(stops) {
+      const activeStops = (stops || []).filter(function(s) { return !s.deferred; });
+      const count = activeStops.length;
+      const energy = Number(appState.baseline.energy || 3);
+      const fog = Number(appState.baseline.fog || 2);
+      const sleep = Number(appState.baseline.sleep || 3);
+      const hasEvening = activeStops.some(function(s) {
+        const hh = parseInt((s.suggestedTime || `12:00`).split(`:`)[0], 10);
+        return hh >= 18;
+      });
+      const hasUrgentClose = activeStops.some(function(s) { return Boolean(s.closingWarning); });
+
+      // Load score: higher = more demanding
+      let capacity = 3;
+      if (energy <= 2 || fog >= 4 || sleep <= 2 || appState.lowBatteryMode) capacity = 2;
+      if (energy <= 1 || fog >= 5) capacity = 1;
+      if (energy >= 4 && fog <= 2 && sleep >= 4 && !appState.lowBatteryMode) capacity = 4;
+
+      let level = `ok`;
+      let title = `🟢 體力可行（預估 ${count} 站 · 體力 ${energy}/5 · 腦霧 ${fog}/5）`;
+      let advice = `以今日生理基線評估，這組順序在可負荷範圍內。建議每站之間預留 15–20 分鐘緩衝，避免趕場消耗精力。`;
+
+      if (count > capacity + 1 || (capacity <= 1 && count >= 2)) {
+        level = `overload`;
+        title = `🔴 超載警示（排了 ${count} 站，但今日體力 ${energy}/5、腦霧 ${fog}/5）`;
+        advice = `目前行程量明顯超過今日安全負荷${hasEvening ? `（且橫跨白天機關與晚間行程）` : ``}。建議只守住前 ${Math.max(1, capacity)} 個不可改期的核心點（例如關門前機關或已掛號門診），其餘非必要跑腿點擊「延後明天」減負。`;
+      } else if (count > capacity || (hasUrgentClose && hasEvening && energy <= 3)) {
+        level = `warn`;
+        title = `🟡 略微吃緊（共 ${count} 站 · 體力 ${energy}/5 · 腦霧 ${fog}/5）`;
+        advice = `可行但容錯空間不大${hasUrgentClose ? `，且包含下午關門前的時效機關` : ``}。建議優先完成有營業時間限制的點，下午至晚上之間安排一段平躺／補水回血空檔，次要採買可彈性延後。`;
+      }
+
+      return { level: level, title: title, advice: advice };
+    }
+
+    function detectAgencyMeta(text) {
+      const rules = [
+        { re: /農會|信用部|銀行|郵局/, place: ``, closing: `⚠️ 金融/農會通常 15:30 關門，務必排在最前段`, slot: `early_afternoon`, priority: true, cat: `行政/日常` },
+        { re: /國稅局|稅務局|戶政|區公所|監理站|公所|地政/, place: ``, closing: `⚠️ 公家機關通常 17:00 關門（12:00–13:30 可能午休），須關門前辦妥`, slot: `early_afternoon`, priority: true, cat: `行政/日常` },
+        { re: /桃總榮|榮總|醫院|診所|精神科|看醫生|看診|門診|牙醫|復健/, place: ``, closing: `🩺 醫療行程請留意報到/掛號截止時間`, slot: `evening_if_mentioned`, priority: true, cat: `健康` },
+        { re: /紙箱|賣場|五金|全聯|超商|買|採買|超市/, place: ``, closing: `🛒 營業時間較長，體力不足時可優先延後`, slot: `flexible`, priority: false, cat: `行政/日常` }
+      ];
+      for (let i = 0; i < rules.length; i++) {
+        if (rules[i].re.test(text)) return rules[i];
+      }
+      return { closing: ``, slot: `flexible`, priority: false, cat: detectCategory(text) };
+    }
+
+    function extractMapPlaceName(clause) {
+      const known = clause.match(/(桃園總醫院|桃總榮精神科|桃總榮|國稅局|稅務局|農會|戶政事務所|區公所|監理站|郵局|銀行|全聯|家樂福|寶雅|超商|五金行)/);
+      if (known) {
+        if (known[1] === `桃總榮精神科` || known[1] === `桃總榮`) return `國軍桃園總醫院`;
+        return known[1];
+      }
+      const goMatch = clause.match(/(?:去|到|跑|前往)([^\s，、。；]{2,12})/);
+      if (goMatch) return goMatch[1].replace(/(開罰單|辦事|處理|領錢|看醫生|看診|買東西).*$/, ``).trim() || clause;
+      return ``;
+    }
+
+    function buildLocalCopilotPlan(narrative) {
+      const todayStr = formatDateYMD(new Date());
+      const now = new Date();
+      let cleanedNarrative = narrative
+        .replace(/前兩個[^，、。；]*關門前[^，、。；]*/g, ``)
+        .replace(/這兩個[^，、。；]*關門前[^，、。；]*/g, ``)
+        .replace(/必須在[^，、。；]*關門前[^，、。；]*/g, ``)
+        .replace(/要在[^，、。；]*關門前[^，、。；]*/g, ``);
+
+      const segments = cleanedNarrative
+        .replace(/(?:接著|然後|再來|之後|最後|順便|再去|以及)/g, `、`)
+        .split(/[、，,。；;\n]+/)
+        .map(function(s) { return s.trim(); })
+        .filter(function(s) {
+          if (!s || s.length < 2) return false;
+          if (/^(要請記得|請記得|麻煩|有空再|如果可以|這兩個|前兩個)/.test(s) && s.length <= 8) return false;
+          return true;
+        });
+
+      const rawStops = segments.map(function(seg, idx) {
+        const dt = extractDateTimeFromText(seg);
+        const text = cleanLeadText(dt.cleanedText)
+          .replace(/^(我要先去|我要去|先去|再去|先跑完|跑完|先|再|去|看)/, function(m) {
+            return m === `看` ? `看` : ``;
+          })
+          .trim() || seg;
+        const meta = detectAgencyMeta(seg);
+        const mapQuery = extractMapPlaceName(seg) || extractMapPlaceName(text);
+        const isEvening = /晚上|晚間|夜間/.test(seg) || (dt.dueTime && parseInt(dt.dueTime.split(`:`)[0], 10) >= 18);
+        const isMorning = /早上|上午|清晨/.test(seg) || (dt.dueTime && parseInt(dt.dueTime.split(`:`)[0], 10) < 12);
+        const isFlexible = /有空|順便|最後/.test(seg) || meta.slot === `flexible`;
+
+        let sortBucket = 2; // daytime agency / urgent
+        if (isMorning) sortBucket = 1;
+        else if (meta.slot === `early_afternoon`) sortBucket = 2;
+        else if (isEvening) sortBucket = 4;
+        else if (isFlexible) sortBucket = 3;
+
+        return {
+          origIdx: idx,
+          title: text,
+          location: mapQuery,
+          category: meta.cat || detectCategory(text),
+          dueDate: dt.dueDate || todayStr,
+          explicitTime: dt.dueTime || ``,
+          closingWarning: meta.closing,
+          priority: meta.priority || isEvening || Boolean(dt.dueTime),
+          isEvening: isEvening,
+          isFlexible: isFlexible,
+          sortBucket: sortBucket,
+          deferred: false
+        };
+      });
+
+      // Keep user's explicit relative order within the same urgency bucket!
+      rawStops.sort(function(a, b) {
+        if (a.sortBucket !== b.sortBucket) return a.sortBucket - b.sortBucket;
+        return a.origIdx - b.origIdx;
+      });
+
+      // Assign realistic suggested start times
+      let cursorHour = Math.max(now.getHours() + (now.getMinutes() >= 30 ? 1 : 0), 9);
+      let cursorMin = now.getMinutes() >= 30 ? 0 : 30;
+      if (cursorHour >= 12 && cursorHour < 13) { cursorHour = 13; cursorMin = 30; }
+      if (cursorHour >= 16) { cursorHour = 13; cursorMin = 30; } // planning ahead
+
+      const plannedStops = rawStops.map(function(st) {
+        let suggestedTime = st.explicitTime;
+        if (!suggestedTime) {
+          if (st.isEvening) {
+            suggestedTime = `18:30`;
+          } else {
+            suggestedTime = `${String(cursorHour).padStart(2, `0`)}:${String(cursorMin).padStart(2, `0`)}`;
+            cursorMin += 50;
+            if (cursorMin >= 60) {
+              cursorHour += Math.floor(cursorMin / 60);
+              cursorMin = cursorMin % 60;
+            }
+          }
+        }
+        return {
+          title: st.title,
+          location: st.location,
+          category: st.category,
+          dueDate: st.dueDate,
+          suggestedTime: suggestedTime,
+          closingWarning: st.closingWarning,
+          priority: st.priority,
+          deferred: false
+        };
+      });
+
+      return {
+        engine: `內建智慧排程引擎（免金鑰）`,
+        stops: plannedStops
+      };
+    }
+
+    async function callGeminiCopilotPlan(narrative, apiKey) {
+      const todayStr = formatDateYMD(new Date());
+      const nowTime = new Date().toLocaleTimeString(`zh-Hant-TW`, { hour12: false, hour: `2-digit`, minute: `2-digit` });
+      const origin = (document.getElementById(`copilotOriginInput`)?.value || ``).trim() || `使用者目前位置`;
+      const travelMode = document.getElementById(`copilotTravelMode`)?.value || `driving`;
+
+      const prompt = [
+        `你是 MindOS 的路線與體力規劃 Co-pilot。請根據使用者敘述的日常行程，輸出嚴格合法的 JSON（不要 markdown code fence）。`,
+        `【目前狀態】日期：${todayStr}，現在時間：${nowTime}，出發地：${origin}，交通：${travelMode}`,
+        `【今日生理基線】體力：${appState.baseline.energy}/5，腦霧：${appState.baseline.fog}/5，睡眠：${appState.baseline.sleep}/5，低電量模式：${appState.lowBatteryMode ? `開啟` : `關閉`}`,
+        `【規則】`,
+        `1. 嚴格遵守使用者的時間先後與關門前優先順序（例如農會/銀行多為 15:30 關門、國稅局/公家機關多為 17:00 關門）。`,
+        `2. 依據生理基線客觀評估是否超載（不說教），若體力偏低或腦霧高，將非必要項目建議標記 deferred: true。`,
+        `3. 每個站點提供可讓 Google Maps 搜尋的簡潔地名 location（若無地點則為空字串）。`,
+        `【輸出 JSON Schema】`,
+        `{"feasibilityLevel":"ok|warn|overload","feasibilityTitle":"簡短標題","feasibilityAdvice":"2句內客觀建議","stops":[{"title":"事項名稱","location":"Google地圖地名","category":"健康|烘焙/工作|行政/日常|關係|個人時間","dueDate":"YYYY-MM-DD","suggestedTime":"HH:MM","closingWarning":"營業時間或順序提醒(可空)","priority":true,"deferred":false}]}`,
+        `【使用者敘述】`,
+        narrative
+      ].join(`\n`);
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: `POST`,
+          headers: { "Content-Type": `application/json` },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: `application/json`,
+              temperature: 0.2
+            }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error(`Gemini API HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const textOut = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+        ? data.candidates[0].content.parts[0].text
+        : ``;
+      const parsed = JSON.parse(textOut);
+      if (!parsed || !Array.isArray(parsed.stops)) {
+        throw new Error(`Gemini 回傳格式不完整`);
+      }
+      return {
+        engine: `Gemini 2.5 Flash AI`,
+        aiFeasibility: parsed.feasibilityTitle ? {
+          level: parsed.feasibilityLevel || `warn`,
+          title: parsed.feasibilityTitle,
+          advice: parsed.feasibilityAdvice || ``
+        } : null,
+        stops: parsed.stops.map(function(s) {
+          return {
+            title: String(s.title || ``).trim(),
+            location: String(s.location || ``).trim(),
+            category: s.category || detectCategory(s.title || ``),
+            dueDate: s.dueDate || todayStr,
+            suggestedTime: s.suggestedTime || ``,
+            closingWarning: String(s.closingWarning || ``).trim(),
+            priority: Boolean(s.priority),
+            deferred: Boolean(s.deferred)
+          };
+        }).filter(function(s) { return Boolean(s.title); })
+      };
+    }
+
+    async function runAiRouteCopilot() {
+      const narrative = (document.getElementById(`copilotNarrativeInput`)?.value || ``).trim();
+      if (!narrative) {
+        showInlineMsg(`copilotStatusMsg`, `請先輸入今天的行程敘述，或點擊右上角「填入範例行程」。`, true);
+        return;
+      }
+
+      const btn = document.getElementById(`runCopilotBtn`);
+      const apiKey = getSavedGeminiApiKey();
+
+      if (btn) { btn.disabled = true; btn.textContent = `規劃中…`; }
+      showInlineMsg(`copilotStatusMsg`, apiKey ? `正在透過 Gemini AI 分析順序、地圖路線與體力負荷…` : `正在分析關門時間、路線順序與體力負荷…`, false);
+
+      try {
+        if (apiKey) {
+          try {
+            copilotPlanData = await callGeminiCopilotPlan(narrative, apiKey);
+            showInlineMsg(`copilotStatusMsg`, `Gemini AI 規劃完成！可檢視體力警示、一鍵開 Google 地圖或匯入清單。`, false);
+          } catch (aiErr) {
+            copilotPlanData = buildLocalCopilotPlan(narrative);
+            showInlineMsg(`copilotStatusMsg`, `Gemini 連線失敗（${aiErr.message}），已自動切換為內建智慧排程引擎完成規劃。`, false);
+          }
+        } else {
+          copilotPlanData = buildLocalCopilotPlan(narrative);
+          showInlineMsg(`copilotStatusMsg`, `已完成路線與體力評估！（如需進階語意規劃，可點右上角 🔑 填入免費 Gemini API Key）`, false);
+        }
+        renderCopilotResult();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = `⚡ AI 規劃路線與體力評估`; }
+      }
+    }
+
+    function buildGoogleMapsMultiStopUrl(stops) {
+      const origin = (document.getElementById(`copilotOriginInput`)?.value || ``).trim();
+      const travelMode = document.getElementById(`copilotTravelMode`)?.value || `driving`;
+      const places = (stops || [])
+        .filter(function(s) { return !s.deferred; })
+        .map(function(s) { return (s.location || s.title || ``).trim(); })
+        .filter(Boolean);
+
+      if (places.length === 0) return `https://www.google.com/maps`;
+
+      const params = [`api=1`, `travelmode=${encodeURIComponent(travelMode)}`];
+      if (origin) {
+        params.push(`origin=${encodeURIComponent(origin)}`);
+      }
+      const dest = places[places.length - 1];
+      params.push(`destination=${encodeURIComponent(dest)}`);
+
+      const waypoints = places.slice(0, places.length - 1);
+      if (waypoints.length > 0) {
+        params.push(`waypoints=${encodeURIComponent(waypoints.join(`|`))}`);
+      }
+      return `https://www.google.com/maps/dir/?${params.join(`&`)}`;
+    }
+
+    function toggleCopilotStopDeferred(idx) {
+      if (!copilotPlanData || !copilotPlanData.stops[idx]) return;
+      copilotPlanData.stops[idx].deferred = !copilotPlanData.stops[idx].deferred;
+      copilotPlanData.aiFeasibility = null; // re-evaluate dynamically based on updated active stops
+      renderCopilotResult();
+    }
+
+    function renderCopilotResult() {
+      const box = document.getElementById(`copilotResultBox`);
+      const feasCard = document.getElementById(`copilotFeasibilityCard`);
+      const listEl = document.getElementById(`copilotRouteList`);
+      const mapsBtn = document.getElementById(`openGoogleMapsRouteBtn`);
+      const engineTag = document.getElementById(`copilotEngineTag`);
+      if (!box || !copilotPlanData || !copilotPlanData.stops.length) {
+        if (box) box.style.display = `none`;
+        return;
+      }
+
+      box.style.display = `flex`;
+      if (engineTag) engineTag.textContent = copilotPlanData.engine || `Co-pilot`;
+
+      const evalRes = copilotPlanData.aiFeasibility || evaluateEnergyFeasibility(copilotPlanData.stops);
+      if (feasCard) {
+        feasCard.className = `copilot-feasibility level-${evalRes.level}`;
+        feasCard.innerHTML = `
+          <div style="font-weight: 700; font-size: 0.92rem;">${escapeHtml(evalRes.title)}</div>
+          <div style="font-size: 0.84rem; color: var(--ink);">${escapeHtml(evalRes.advice)}</div>
+        `;
+      }
+
+      if (listEl) {
+        let activeOrder = 0;
+        listEl.innerHTML = copilotPlanData.stops.map(function(st, idx) {
+          if (!st.deferred) activeOrder += 1;
+          const stepLabel = st.deferred ? `延` : String(activeOrder);
+          const mapLink = st.location
+            ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.location)}" target="_blank" rel="noopener noreferrer" class="btn btn-xs">📍 ${escapeHtml(st.location)}</a>`
+            : ``;
+
+          return `
+            <div class="route-stop-card ${st.deferred ? `is-deferred` : ``}">
+              <div class="row-wrap" style="flex: 1; align-items: flex-start; min-width: 0;">
+                <span class="route-step-badge">${stepLabel}</span>
+                <div style="flex: 1; min-width: 0;">
+                  <div style="font-weight: 600;">
+                    ${st.priority ? `★ ` : ``}${escapeHtml(st.title)}
+                  </div>
+                  <div class="row-wrap" style="margin-top: 4px; gap: 4px;">
+                    ${st.suggestedTime ? `<span class="tag tag-schedule">🕒 ${escapeHtml(st.dueDate)} ${escapeHtml(st.suggestedTime)}</span>` : ``}
+                    <span class="tag">${escapeHtml(st.category)}</span>
+                    ${st.deferred ? `<span class="tag tag-muted">已標記延後明天</span>` : ``}
+                  </div>
+                  ${st.closingWarning ? `<div style="font-size: 0.8rem; color: var(--accent); margin-top: 4px;">${escapeHtml(st.closingWarning)}</div>` : ``}
+                </div>
+              </div>
+              <div class="row-wrap" style="gap: 4px; flex-shrink: 0;">
+                ${mapLink}
+                <button type="button" class="btn btn-xs" onclick="toggleCopilotStopDeferred(${idx})">${st.deferred ? `恢復今日` : `延後明天`}</button>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      if (mapsBtn) {
+        mapsBtn.href = buildGoogleMapsMultiStopUrl(copilotPlanData.stops);
+      }
+    }
+
+    function importCopilotPlanToBullets() {
+      if (!copilotPlanData || !copilotPlanData.stops.length) return;
+      const stops = copilotPlanData.stops;
+      for (let i = stops.length - 1; i >= 0; i--) {
+        const st = stops[i];
+        appState.bullets.unshift({
+          id: Date.now() + i * 7,
+          type: st.suggestedTime ? `event` : `task`,
+          category: st.category || `行政/日常`,
+          text: st.title,
+          location: st.location || ``,
+          dueDate: st.dueDate || formatDateYMD(new Date()),
+          dueTime: st.suggestedTime || ``,
+          durationMin: 60,
+          gcalEventId: ``,
+          gcalHtmlLink: ``,
+          gtaskId: ``,
+          localAlarmArmed: false,
+          priority: Boolean(st.priority && !st.deferred),
+          state: st.deferred ? `migrated` : `open`,
+          createdAt: new Date().toISOString()
+        });
+      }
+      persistState();
+      renderBullets();
+      showInlineMsg(`copilotStatusMsg`, `已將 ${stops.length} 筆規劃行程匯入今日清單！每筆皆可直接點「📅 Google 日曆」、「✓ Google 任務」或「⏰ 設鬧鐘」。`, false);
+    }
+
+    async function copyCopilotPromptExternal() {
+      const narrative = (document.getElementById(`copilotNarrativeInput`)?.value || ``).trim();
+      const origin = (document.getElementById(`copilotOriginInput`)?.value || ``).trim() || `目前位置`;
+      const prompt = [
+        `請幫我做今天的行程順序、Google 地圖路線與體力負荷評估（簡短、客觀、不說教）：`,
+        `【今日生理基線】體力 ${appState.baseline.energy}/5｜腦霧 ${appState.baseline.fog}/5｜睡眠 ${appState.baseline.sleep}/5｜低電量模式：${appState.lowBatteryMode ? `開啟` : `關閉`}`,
+        `【出發地】${origin}`,
+        `【今日預計事項與限制】`,
+        narrative || `（尚未輸入）`,
+        ``,
+        `請告訴我：1. 考量機關關門時間後的最佳先後順序與建議時間、2. 以我今天體力是否超載？哪些建議先延後？3. 給我一個 Google 地圖多點導航建議。`
+      ].join(`\n`);
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(prompt);
+          showInlineMsg(`copilotStatusMsg`, `已複製完整路線＋體力評估指令至剪貼簿，可直接貼給 Gemini！`, false);
+        }
+      } catch (e) {
+        showInlineMsg(`copilotStatusMsg`, `無法自動複製，請手動複製輸入內容。`, true);
+      }
     }
 
     /* ==================== INIT & PWA ==================== */
