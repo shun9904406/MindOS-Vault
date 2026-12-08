@@ -812,13 +812,13 @@
       <!-- Cloud Privacy & Account Bar -->
       <div id="cloudStatusBar" class="cloud-bar is-disconnected">
         <div class="stack-sm" style="gap: 2px;">
-          <div id="cloudAccountText" style="font-size: 0.875rem; font-weight: 600;">尚未登入個人雲端（目前僅顯示本機工作區快取；登入後將自動掛載你自己的 Google Drive 隱藏專屬檔案）</div>
+          <div id="cloudAccountText" style="font-size: 0.875rem; font-weight: 600;">尚未登入個人雲端（已預載專屬 Client ID，點擊右上方「登入個人雲端」即可直接以 Gmail 登入同步）</div>
           <div style="font-size: 0.78rem; color: var(--on-surface-variant);">
-            隱私架構：使用 Google Drive <code>appDataFolder</code> 專屬空間，僅你的帳號可存取；若在 Vault 設定「端對端加密密碼」，雲端檔案將以 AES-GCM 密文儲存。
+            隱私架構：使用 Google Drive <code>appDataFolder</code> 專屬空間，僅你的帳號可存取；若在設定填入「端對端加密密碼」，雲端檔案將以 AES-GCM 密文儲存。
           </div>
         </div>
         <div class="row-wrap">
-          <button type="button" class="btn btn-sm" onclick="openCloudConfigModal()">Client ID / 加密設定</button>
+          <button type="button" class="btn btn-sm" onclick="openCloudConfigModal()">加密密碼 / 進階設定</button>
           <button type="button" id="cloudSignOutBtn" class="btn btn-sm" style="display: none;" onclick="signOutCloud()">登出雲端</button>
         </div>
       </div>
@@ -1251,7 +1251,7 @@
               </div>
 
               <div class="row-wrap">
-                <button type="button" class="btn btn-sage" onclick="openCloudConfigModal()">雲端 Client ID / 加密設定</button>
+                <button type="button" class="btn btn-sage" onclick="openCloudConfigModal()">加密密碼 / 進階設定</button>
                 <button type="button" class="btn btn-primary" onclick="exportBackupJson()">匯出 JSON 備份檔</button>
                 <label class="btn" style="cursor: pointer;">
                   匯入 JSON 檔案
@@ -1286,14 +1286,14 @@
       <div class="row-between">
         <div>
           <h2 id="cloudConfigTitle" class="section-title" style="margin: 0;"><span class="slash-prefix"></span><strong>個人雲端</strong>與端對端加密設定</h2>
-          <p class="helper-text" style="margin: var(--space-xs) 0 0;">你的資料只存在你自己的 Google Drive <code>appDataFolder</code>。</p>
+          <p class="helper-text" style="margin: var(--space-xs) 0 0;">已預載你的專屬 Google Client ID，無需每次重複貼上。</p>
         </div>
         <button type="button" class="btn btn-sm" onclick="closeCloudConfigModal()">關閉</button>
       </div>
 
       <div class="field-group">
-        <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID</label>
-        <input id="cfgClientIdInput" class="input-field mono-num" type="text" placeholder="xxxxxx.apps.googleusercontent.com">
+        <label class="label" for="cfgClientIdInput">Google OAuth Web Client ID（已內建預設值）</label>
+        <input id="cfgClientIdInput" class="input-field mono-num" type="text" placeholder="525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com">
         <span class="helper-text" style="margin: 0;">僅用於向 Google 要求你自己的 <code>drive.appdata</code> 權限，不會送往第三方伺服器。</span>
       </div>
 
@@ -1305,7 +1305,7 @@
 
       <div class="row-wrap">
         <button type="button" class="btn btn-primary" onclick="saveCloudConfig()">儲存設定</button>
-        <button type="button" class="btn" onclick="clearSavedClientId()">清除已存 Client ID</button>
+        <button type="button" class="btn" onclick="resetDefaultClientId()">恢復內建 Client ID</button>
         <span id="cloudConfigMsg" class="inline-msg" aria-live="polite"></span>
       </div>
     </div>
@@ -1367,7 +1367,7 @@
 
   <api-shim></api-shim>
   <script>
-    const DEFAULT_CLIENT_ID = `YOUR_GOOGLE_OAUTH_CLIENT_ID.apps.googleusercontent.com`;
+    const DEFAULT_CLIENT_ID = `525181564472-jlhetthvn71icdp3qqrfd441np7l3b8i.apps.googleusercontent.com`;
     const DRIVE_FILE_NAME = `mindos-vault.json`;
     const DRIVE_SCOPE = `https://www.googleapis.com/auth/drive.appdata`;
     const LOCAL_CACHE_KEY = `mindos_v07_local_cache`;
@@ -1518,7 +1518,7 @@
       const parsed = JSON.parse(rawText);
       if (parsed && parsed.__mindos_encrypted__ === true) {
         if (!encryptionPassphrase) {
-          throw new Error(`雲端檔案已加密，請先在「雲端 Client ID / 加密設定」輸入加密密碼再同步。`);
+          throw new Error(`雲端檔案已加密，請先在「加密密碼 / 進階設定」輸入加密密碼再同步。`);
         }
         const fromB64 = function(b64) {
           const bin = atob(b64);
@@ -1572,7 +1572,7 @@
           bar.classList.add(`is-disconnected`);
         }
         if (accText) {
-          accText.textContent = `尚未登入個人雲端（目前僅操作本機工作區；登入後可跨裝置同步至你自己的 Google Drive）`;
+          accText.textContent = `尚未登入個人雲端（已內建專屬 Client ID，點擊右上方「登入個人雲端」即可直接以 Gmail 登入同步）`;
         }
         if (authBtn) authBtn.textContent = `登入個人雲端`;
         if (syncBtn) syncBtn.disabled = true;
@@ -1589,8 +1589,7 @@
       const cidInput = document.getElementById(`cfgClientIdInput`);
       const passInput = document.getElementById(`cfgPassphraseInput`);
       if (cidInput) {
-        const cur = getActiveClientId();
-        cidInput.value = cur === DEFAULT_CLIENT_ID ? `` : cur;
+        cidInput.value = getActiveClientId();
       }
       if (passInput) passInput.value = encryptionPassphrase || ``;
       showInlineMsg(`cloudConfigMsg`, ``, false);
@@ -1608,8 +1607,11 @@
       const passVal = passInput ? passInput.value : ``;
 
       try {
-        if (cidVal) localStorage.setItem(CLIENT_ID_STORAGE_KEY, cidVal);
-        else localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+        if (cidVal && cidVal !== DEFAULT_CLIENT_ID) {
+          localStorage.setItem(CLIENT_ID_STORAGE_KEY, cidVal);
+        } else {
+          localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+        }
       } catch (e) {}
 
       encryptionPassphrase = passVal;
@@ -1619,21 +1621,16 @@
       showInlineMsg(`cloudConfigMsg`, `已更新雲端設定（加密密碼僅存於目前記憶體）。`, false);
     }
 
-    function clearSavedClientId() {
+    function resetDefaultClientId() {
       try { localStorage.removeItem(CLIENT_ID_STORAGE_KEY); } catch (e) {}
       const cidInput = document.getElementById(`cfgClientIdInput`);
-      if (cidInput) cidInput.value = ``;
+      if (cidInput) cidInput.value = DEFAULT_CLIENT_ID;
       tokenClient = null;
-      showInlineMsg(`cloudConfigMsg`, `已清除自訂 Client ID。`, false);
+      showInlineMsg(`cloudConfigMsg`, `已恢復內建專屬 Client ID。`, false);
     }
 
     function handleCloudAuthClick() {
       const clientId = getActiveClientId();
-      if (!clientId || clientId.indexOf(`YOUR_GOOGLE_OAUTH_CLIENT_ID`) === 0) {
-        openCloudConfigModal();
-        showInlineMsg(`cloudConfigMsg`, `請先填入你的 Google OAuth Web Client ID 再登入。`, true);
-        return;
-      }
       if (!window.google || !google.accounts || !google.accounts.oauth2) {
         alert(`尚未載入 Google 登入元件，請確認網路連線或重新整理頁面。`);
         return;
@@ -1656,7 +1653,7 @@
         });
       }
 
-      tokenClient.requestAccessToken({ prompt: driveAccessToken ? `` : `consent` });
+      tokenClient.requestAccessToken({ prompt: driveAccessToken ? `` : `select_account` });
     }
 
     async function fetchGoogleUserEmail() {
